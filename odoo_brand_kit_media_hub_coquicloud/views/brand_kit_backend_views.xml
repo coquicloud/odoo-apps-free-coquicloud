@@ -1,0 +1,1057 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- BRAND KIT VIEWS -->
+    <record id="view_brand_kit_list" model="ir.ui.view">
+        <field name="name">brand.kit.list</field>
+        <field name="model">brand.kit</field>
+        <field name="arch" type="xml">
+            <list string="Brand Kits">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="slug"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="access_mode" widget="badge" decoration-success="access_mode == 'public'" decoration-warning="access_mode == 'token'" decoration-info="access_mode == 'portal'" decoration-muted="access_mode == 'internal'"/>
+                <field name="theme"/>
+                <field name="published_asset_count" string="Published Assets"/>
+                <field name="total_downloads" string="Downloads"/>
+                <field name="is_default" widget="boolean_toggle"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_form" model="ir.ui.view">
+        <field name="name">brand.kit.form</field>
+        <field name="model">brand.kit</field>
+        <field name="arch" type="xml">
+            <form string="Brand Kit">
+                <header>
+                    <button name="action_open_public_portal" type="object" string="Open Live Portal" class="btn-primary"/>
+                    <button name="action_seed_standard_presets" type="object" string="Seed Standard Studio Presets" class="btn-secondary"/>
+                    <button name="action_sync_to_company" type="object" string="Sync Brand to Odoo Company" class="btn-secondary"/>
+                    <button name="action_open_zip_bundle" type="object" string="Download Press Kit ZIP" class="btn-secondary" invisible="not allow_zip_bundle"/>
+                    <button name="action_open_json_manifest" type="object" string="JSON Manifest" class="btn-secondary" invisible="not allow_json_api"/>
+                    <button name="action_regenerate_token" type="object" string="Rotate Share Token" class="btn-secondary" invisible="access_mode != 'token'"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" icon="fa-folder-open" type="object" name="action_open_public_portal">
+                            <field name="published_asset_count" widget="statinfo" string="Published"/>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-download" type="object" name="action_open_public_portal">
+                            <field name="total_downloads" widget="statinfo" string="Downloads"/>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-copy" type="object" name="action_open_public_portal">
+                            <field name="total_copies" widget="statinfo" string="Copies"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Default" bg_color="text-bg-success" invisible="not is_default"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Official Brand Kit"/></h1>
+                        <field name="tagline" placeholder="Short tagline displayed in the portal header..."/>
+                    </div>
+                    <group>
+                        <group string="Portal &amp; Access">
+                            <field name="slug"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="is_default"/>
+                            <field name="website_published"/>
+                            <field name="access_mode"/>
+                            <field name="share_token" invisible="access_mode != 'token'" readonly="1"/>
+                            <field name="share_token_expiry" invisible="access_mode != 'token'"/>
+                            <field name="public_url" widget="CopyClipboardChar" readonly="1"/>
+                        </group>
+                        <group string="Theme &amp; Features">
+                            <field name="theme"/>
+                            <field name="accent_color" widget="color"/>
+                            <field name="allow_zip_bundle"/>
+                            <field name="allow_json_api"/>
+                            <field name="allow_asset_requests"/>
+                            <field name="footer_attribution" placeholder="Optional custom footer text"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Brief intro shown under the portal headline..."/>
+                    <notebook>
+                        <page string="Media Assets">
+                            <field name="asset_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="category_id"/>
+                                    <field name="code_badge"/>
+                                    <field name="media_type"/>
+                                    <field name="storage_mode"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'draft'" decoration-muted="state == 'archived'"/>
+                                    <field name="download_count"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Color Swatches">
+                            <field name="color_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="role"/>
+                                    <field name="hex_code" widget="color"/>
+                                    <field name="cmyk_value" readonly="1"/>
+                                    <field name="pantone_code"/>
+                                    <field name="css_var"/>
+                                    <field name="contrast_white" readonly="1"/>
+                                    <field name="contrast_black" readonly="1"/>
+                                    <field name="usage_notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Typography">
+                            <field name="font_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="role"/>
+                                    <field name="font_family_css"/>
+                                    <field name="weights"/>
+                                    <field name="import_url"/>
+                                    <field name="usage_notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approved Copy">
+                            <field name="copy_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="title"/>
+                                    <field name="copy_type"/>
+                                    <field name="content"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Email Signatures">
+                            <field name="signature_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="theme"/>
+                                    <field name="asset_id"/>
+                                    <field name="default_person_name"/>
+                                    <field name="default_email"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Social Banners">
+                            <field name="banner_preset_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="platform"/>
+                                    <field name="width_px"/>
+                                    <field name="height_px"/>
+                                    <field name="layout_style"/>
+                                    <field name="bg_style"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Business Cards">
+                            <field name="card_template_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="card_format"/>
+                                    <field name="layout_style"/>
+                                    <field name="front_theme"/>
+                                    <field name="back_theme"/>
+                                    <field name="show_qr" widget="boolean_toggle"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Letterheads">
+                            <field name="letterhead_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="paper_size"/>
+                                    <field name="doc_type"/>
+                                    <field name="layout_style"/>
+                                    <field name="show_watermark" widget="boolean_toggle"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Brand Guidelines">
+                            <field name="guideline_rule_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category"/>
+                                    <field name="rule_type" widget="badge" decoration-success="rule_type == 'do'" decoration-danger="rule_type == 'dont'"/>
+                                    <field name="title"/>
+                                    <field name="description"/>
+                                    <field name="example_text"/>
+                                    <field name="website_published" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Portal Labels &amp; Controls">
+                            <group>
+                                <group string="Hero, Navigation &amp; Theme Controls">
+                                    <field name="portal_eyebrow_label"/>
+                                    <field name="show_day_night_toggle"/>
+                                    <field name="show_search_bar"/>
+                                    <field name="allow_design_tokens"/>
+                                    <field name="zip_button_label"/>
+                                    <field name="json_button_label"/>
+                                    <field name="request_button_label"/>
+                                    <field name="request_modal_title"/>
+                                    <field name="request_modal_subtitle"/>
+                                </group>
+                                <group string="Identity Tab Labels">
+                                    <field name="show_identity_tab"/>
+                                    <field name="identity_tab_label"/>
+                                    <field name="identity_heading"/>
+                                    <field name="identity_subtitle"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Social &amp; Web Banners Tab">
+                                    <field name="show_banners_tab"/>
+                                    <field name="banners_tab_label"/>
+                                    <field name="banners_heading"/>
+                                    <field name="banners_subtitle"/>
+                                </group>
+                                <group string="Business Cards &amp; Letterheads Tabs">
+                                    <field name="show_cards_tab"/>
+                                    <field name="cards_tab_label"/>
+                                    <field name="cards_heading"/>
+                                    <field name="cards_subtitle"/>
+                                    <field name="show_letterheads_tab"/>
+                                    <field name="letterheads_tab_label"/>
+                                    <field name="letterheads_heading"/>
+                                    <field name="letterheads_subtitle"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Signature Studio Labels &amp; Note">
+                                    <field name="show_signature_tab"/>
+                                    <field name="signature_tab_label"/>
+                                    <field name="signature_heading"/>
+                                    <field name="signature_subtitle"/>
+                                    <field name="sig_show_compat_note"/>
+                                    <field name="sig_compat_note" invisible="not sig_show_compat_note"/>
+                                </group>
+                                <group string="Signature Studio Buttons &amp; Permissions">
+                                    <field name="sig_allow_custom_edit"/>
+                                    <field name="sig_allow_rich_copy"/>
+                                    <field name="sig_allow_html_copy"/>
+                                    <field name="sig_allow_html_download"/>
+                                    <field name="sig_allow_embed_code"/>
+                                    <field name="sig_allow_standalone_link"/>
+                                    <field name="sig_allow_vcard"/>
+                                    <field name="sig_show_raw_assets"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit" model="ir.actions.act_window">
+        <field name="name">Brand Kits</field>
+        <field name="res_model">brand.kit</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- MEDIA ASSET VIEWS -->
+    <record id="view_brand_kit_asset_list" model="ir.ui.view">
+        <field name="name">brand.kit.asset.list</field>
+        <field name="model">brand.kit.asset</field>
+        <field name="arch" type="xml">
+            <list string="Media Assets">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kit_id"/>
+                <field name="category_id"/>
+                <field name="code_badge"/>
+                <field name="media_type"/>
+                <field name="storage_mode"/>
+                <field name="featured" widget="boolean_toggle"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'draft'" decoration-muted="state == 'archived'"/>
+                <field name="download_count"/>
+                <field name="copy_count"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_asset_kanban" model="ir.ui.view">
+        <field name="name">brand.kit.asset.kanban</field>
+        <field name="model">brand.kit.asset</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="code_badge"/>
+                <field name="media_type"/>
+                <field name="download_count"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <strong class="o_kanban_record_title"><field name="name"/></strong>
+                            <span class="badge text-bg-success" t-if="record.state.raw_value == 'approved'">Approved</span>
+                            <span class="badge text-bg-warning" t-elif="record.state.raw_value == 'draft'">Draft</span>
+                        </div>
+                        <div class="text-muted small"><field name="category_id"/> • <field name="media_type"/></div>
+                        <div class="mt-2 d-flex justify-content-between small">
+                            <span t-if="record.code_badge.value" class="badge text-bg-dark"><field name="code_badge"/></span>
+                            <span><i class="fa fa-download me-1" title="Downloads"/><field name="download_count"/></span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_asset_form" model="ir.ui.view">
+        <field name="name">brand.kit.asset.form</field>
+        <field name="model">brand.kit.asset</field>
+        <field name="arch" type="xml">
+            <form string="Brand Media Asset">
+                <header>
+                    <button name="action_open_media" type="object" string="Preview Media" class="btn-primary"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved,archived" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Dark-Emerald Studio Intro"/></h1>
+                    </div>
+                    <group>
+                        <group string="Classification">
+                            <field name="kit_id"/>
+                            <field name="category_id"/>
+                            <field name="code_badge" placeholder="e.g. I1 • DARK"/>
+                            <field name="badge_style"/>
+                            <field name="media_type"/>
+                            <field name="theme_hint"/>
+                            <field name="sequence"/>
+                            <field name="featured"/>
+                            <field name="website_published"/>
+                        </group>
+                        <group string="Storage &amp; Versions">
+                            <field name="storage_mode"/>
+                            <field name="file_data" filename="file_name" invisible="storage_mode != 'attachment'"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="attachment_id" readonly="1" invisible="storage_mode != 'attachment'"/>
+                            <field name="external_url" placeholder="https://cdn.example.com/asset.mp4" invisible="storage_mode != 'external_url'"/>
+                            <field name="cache_version" placeholder="e.g. 20261227b"/>
+                            <field name="resolved_url" widget="CopyClipboardChar" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Secondary Download Format (Optional)">
+                            <field name="secondary_label" placeholder="e.g. Download WAV"/>
+                            <field name="secondary_file_data" filename="secondary_file_name" invisible="storage_mode != 'attachment'"/>
+                            <field name="secondary_file_name" invisible="1"/>
+                            <field name="secondary_attachment_id" readonly="1" invisible="storage_mode != 'attachment'"/>
+                            <field name="secondary_url" placeholder="https://cdn.example.com/asset.wav" invisible="storage_mode != 'external_url'"/>
+                        </group>
+                        <group string="Metadata &amp; Usage">
+                            <field name="chips_csv" placeholder="1080p • 6.5s, Clean Audio, Primary Default"/>
+                            <field name="resolution_label" placeholder="1920x1080"/>
+                            <field name="duration_label" placeholder="6.5s"/>
+                            <field name="license_note" placeholder="Official brand use"/>
+                            <field name="download_count"/>
+                            <field name="copy_count"/>
+                            <field name="last_accessed_at"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Short description displayed on the portal card..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_asset_search" model="ir.ui.view">
+        <field name="name">brand.kit.asset.search</field>
+        <field name="model">brand.kit.asset</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code_badge"/>
+                <field name="kit_id"/>
+                <field name="category_id"/>
+                <filter name="published" string="Published" domain="[('website_published', '=', True)]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="featured" string="Featured" domain="[('featured', '=', True)]"/>
+                <group>
+                    <filter name="group_kit" string="Brand Kit" context="{'group_by': 'kit_id'}"/>
+                    <filter name="group_cat" string="Category" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_type" string="Media Type" context="{'group_by': 'media_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_asset" model="ir.actions.act_window">
+        <field name="name">Media Assets</field>
+        <field name="res_model">brand.kit.asset</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <!-- CATEGORIES -->
+    <record id="view_brand_kit_category_list" model="ir.ui.view">
+        <field name="name">brand.kit.category.list</field>
+        <field name="model">brand.kit.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="icon_emoji"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="description"/>
+                <field name="show_in_tabs" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_category" model="ir.actions.act_window">
+        <field name="name">Categories</field>
+        <field name="res_model">brand.kit.category</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- COLORS -->
+    <record id="view_brand_kit_color_list" model="ir.ui.view">
+        <field name="name">brand.kit.color.list</field>
+        <field name="model">brand.kit.color</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="kit_id"/>
+                <field name="name"/>
+                <field name="role"/>
+                <field name="hex_code" widget="color"/>
+                <field name="rgb_value" readonly="1"/>
+                <field name="cmyk_value" readonly="1"/>
+                <field name="pantone_code"/>
+                <field name="css_var"/>
+                <field name="contrast_white" readonly="1"/>
+                <field name="contrast_black" readonly="1"/>
+                <field name="usage_notes"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_color" model="ir.actions.act_window">
+        <field name="name">Color Swatches</field>
+        <field name="res_model">brand.kit.color</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- FONTS -->
+    <record id="view_brand_kit_font_list" model="ir.ui.view">
+        <field name="name">brand.kit.font.list</field>
+        <field name="model">brand.kit.font</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="kit_id"/>
+                <field name="name"/>
+                <field name="role"/>
+                <field name="font_family_css"/>
+                <field name="weights"/>
+                <field name="import_url"/>
+                <field name="usage_notes"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_font" model="ir.actions.act_window">
+        <field name="name">Typography</field>
+        <field name="res_model">brand.kit.font</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- COPY BLOCKS -->
+    <record id="view_brand_kit_copy_list" model="ir.ui.view">
+        <field name="name">brand.kit.copy.list</field>
+        <field name="model">brand.kit.copy</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="kit_id"/>
+                <field name="title"/>
+                <field name="copy_type"/>
+                <field name="content"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_copy" model="ir.actions.act_window">
+        <field name="name">Approved Copy</field>
+        <field name="res_model">brand.kit.copy</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- EMAIL SIGNATURES -->
+    <record id="view_brand_kit_signature_list" model="ir.ui.view">
+        <field name="name">brand.kit.signature.list</field>
+        <field name="model">brand.kit.signature</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kit_id"/>
+                <field name="theme"/>
+                <field name="asset_id"/>
+                <field name="default_person_name"/>
+                <field name="default_email"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_signature_form" model="ir.ui.view">
+        <field name="name">brand.kit.signature.form</field>
+        <field name="model">brand.kit.signature</field>
+        <field name="arch" type="xml">
+            <form string="Executive Email Signature Template">
+                <header>
+                    <button name="action_apply_to_my_odoo_signature" type="object" string="Apply to My Odoo Signature" class="btn-primary"/>
+                    <button name="action_open_standalone_view" type="object" string="Open Standalone Link" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Template &amp; Layout">
+                            <field name="name"/>
+                            <field name="kit_id"/>
+                            <field name="layout_style"/>
+                            <field name="theme"/>
+                            <field name="accent_color" widget="color"/>
+                            <field name="website_published"/>
+                            <field name="standalone_url" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="vcard_url" widget="CopyClipboardChar" readonly="1"/>
+                        </group>
+                        <group string="Identity &amp; Contact Defaults">
+                            <field name="default_person_name"/>
+                            <field name="default_job_title"/>
+                            <field name="default_company_name"/>
+                            <field name="default_email"/>
+                            <field name="default_phone"/>
+                            <field name="default_website_url"/>
+                            <field name="utm_campaign"/>
+                            <field name="enable_utm"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Logos, Photo &amp; Trust Badge">
+                            <group>
+                                <group string="Visual Assets">
+                                    <field name="asset_id"/>
+                                    <field name="avatar_asset_id"/>
+                                    <field name="avatar_url" placeholder="https://.../headshot.png"/>
+                                </group>
+                                <group string="Certification / Trust Badge">
+                                    <field name="badge_asset_id"/>
+                                    <field name="badge_url" placeholder="https://.../badge.png"/>
+                                    <field name="badge_verify_url" placeholder="https://verify.example.com/..."/>
+                                    <field name="badge_title" placeholder="e.g. Certified Architect"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Links, Socials, Mission &amp; Legal">
+                            <group>
+                                <field name="links_csv" placeholder="Shop|https://example.com/shop, Support|https://example.com/help"/>
+                                <field name="social_links_csv" placeholder="LinkedIn|https://linkedin.com/...|0A66C2, GitHub|https://github.com/...|181717"/>
+                                <field name="cta_links_csv" placeholder="Schedule Call|https://...|059669, Explore Shop|https://...|10b981"/>
+                                <field name="vision_label"/>
+                                <field name="vision_text"/>
+                                <field name="legal_notice"/>
+                            </group>
+                        </page>
+                        <page string="Default Toggle Matrix">
+                            <group>
+                                <group>
+                                    <field name="show_avatar"/>
+                                    <field name="show_logo"/>
+                                    <field name="show_badge"/>
+                                    <field name="show_phone"/>
+                                    <field name="show_socials"/>
+                                </group>
+                                <group>
+                                    <field name="show_vcard"/>
+                                    <field name="show_ctas"/>
+                                    <field name="show_vision"/>
+                                    <field name="show_legal"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                    <separator string="Live Preview (MSO Outlook-Safe)"/>
+                    <field name="preview_html" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_signature" model="ir.actions.act_window">
+        <field name="name">Email Signatures</field>
+        <field name="res_model">brand.kit.signature</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- SOCIAL & WEB BANNER PRESETS -->
+    <record id="view_brand_kit_banner_preset_list" model="ir.ui.view">
+        <field name="name">brand.kit.banner.preset.list</field>
+        <field name="model">brand.kit.banner.preset</field>
+        <field name="arch" type="xml">
+            <list string="Social &amp; Web Banner Presets">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kit_id"/>
+                <field name="design_mode" widget="badge" decoration-info="design_mode == 'builder'" decoration-success="design_mode == 'custom_upload'"/>
+                <field name="platform"/>
+                <field name="width_px"/>
+                <field name="height_px"/>
+                <field name="layout_style"/>
+                <field name="bg_style"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_banner_preset_form" model="ir.ui.view">
+        <field name="name">brand.kit.banner.preset.form</field>
+        <field name="model">brand.kit.banner.preset</field>
+        <field name="arch" type="xml">
+            <form string="Social &amp; Web Banner Preset">
+                <sheet>
+                    <group>
+                        <group string="Preset &amp; Dimensions">
+                            <field name="name"/>
+                            <field name="kit_id"/>
+                            <field name="design_mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="sequence"/>
+                            <field name="platform"/>
+                            <field name="width_px"/>
+                            <field name="height_px"/>
+                            <field name="safe_w_px" invisible="design_mode == 'custom_upload'"/>
+                            <field name="safe_h_px" invisible="design_mode == 'custom_upload'"/>
+                            <field name="safe_zone_note" invisible="design_mode == 'custom_upload'"/>
+                            <field name="show_safe_zone_default" invisible="design_mode == 'custom_upload'"/>
+                            <field name="website_published"/>
+                        </group>
+                        <group string="Custom Uploaded Artwork" invisible="design_mode != 'custom_upload'">
+                            <field name="custom_banner_image" filename="custom_banner_filename"/>
+                            <field name="custom_banner_filename" invisible="1"/>
+                        </group>
+                        <group string="Style &amp; Colors" invisible="design_mode == 'custom_upload'">
+                            <field name="layout_style"/>
+                            <field name="bg_style"/>
+                            <field name="primary_color" widget="color"/>
+                            <field name="secondary_color" widget="color"/>
+                            <field name="text_color" widget="color"/>
+                            <field name="logo_asset_id"/>
+                        </group>
+                    </group>
+                    <group string="Default Copy" invisible="design_mode == 'custom_upload'">
+                        <group>
+                            <field name="default_headline"/>
+                            <field name="default_subheadline"/>
+                        </group>
+                        <group>
+                            <field name="default_cta"/>
+                            <field name="default_url_label"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_banner_preset" model="ir.actions.act_window">
+        <field name="name">Social Banners</field>
+        <field name="res_model">brand.kit.banner.preset</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- BUSINESS CARD TEMPLATES -->
+    <record id="view_brand_kit_card_template_list" model="ir.ui.view">
+        <field name="name">brand.kit.card.template.list</field>
+        <field name="model">brand.kit.card.template</field>
+        <field name="arch" type="xml">
+            <list string="Business Card Templates">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kit_id"/>
+                <field name="design_mode" widget="badge" decoration-info="design_mode == 'builder'" decoration-success="design_mode == 'custom_upload'"/>
+                <field name="card_format"/>
+                <field name="layout_style"/>
+                <field name="front_theme"/>
+                <field name="back_theme"/>
+                <field name="show_qr" widget="boolean_toggle"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_card_template_form" model="ir.ui.view">
+        <field name="name">brand.kit.card.template.form</field>
+        <field name="model">brand.kit.card.template</field>
+        <field name="arch" type="xml">
+            <form string="Business Card Template">
+                <sheet>
+                    <group>
+                        <group string="Template &amp; Print Settings">
+                            <field name="name"/>
+                            <field name="kit_id"/>
+                            <field name="design_mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="sequence"/>
+                            <field name="card_format"/>
+                            <field name="layout_style" invisible="design_mode == 'custom_upload'"/>
+                            <field name="front_theme" invisible="design_mode == 'custom_upload'"/>
+                            <field name="back_theme" invisible="design_mode == 'custom_upload'"/>
+                            <field name="accent_color" widget="color" invisible="design_mode == 'custom_upload'"/>
+                            <field name="logo_asset_id" invisible="design_mode == 'custom_upload'"/>
+                            <field name="show_qr" invisible="design_mode == 'custom_upload'"/>
+                            <field name="qr_target_mode" invisible="design_mode == 'custom_upload' or not show_qr"/>
+                            <field name="show_bleed_marks" invisible="design_mode == 'custom_upload'"/>
+                            <field name="website_published"/>
+                        </group>
+                        <group string="Custom Uploaded Artwork" invisible="design_mode != 'custom_upload'">
+                            <field name="custom_front_image" filename="custom_front_filename"/>
+                            <field name="custom_front_filename" invisible="1"/>
+                            <field name="custom_back_image" filename="custom_back_filename"/>
+                            <field name="custom_back_filename" invisible="1"/>
+                            <field name="custom_print_pdf" filename="custom_print_pdf_filename"/>
+                            <field name="custom_print_pdf_filename" invisible="1"/>
+                            <field name="custom_artwork_note" placeholder='e.g. US Standard 3.5" × 2.0" • 300 DPI + Bleed-Adjusted PDF'/>
+                        </group>
+                        <group string="Contact &amp; vCard Details">
+                            <field name="default_person_name"/>
+                            <field name="default_job_title"/>
+                            <field name="default_company_name"/>
+                            <field name="default_email"/>
+                            <field name="default_phone"/>
+                            <field name="default_website"/>
+                            <field name="default_address"/>
+                            <field name="back_tagline" invisible="design_mode == 'custom_upload'"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_card_template" model="ir.actions.act_window">
+        <field name="name">Business Cards</field>
+        <field name="res_model">brand.kit.card.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- LETTERHEADS & STATIONERY -->
+    <record id="view_brand_kit_letterhead_list" model="ir.ui.view">
+        <field name="name">brand.kit.letterhead.list</field>
+        <field name="model">brand.kit.letterhead</field>
+        <field name="arch" type="xml">
+            <list string="Letterheads &amp; Stationery">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kit_id"/>
+                <field name="design_mode" widget="badge" decoration-info="design_mode == 'builder'" decoration-success="design_mode == 'custom_upload'"/>
+                <field name="paper_size"/>
+                <field name="doc_type"/>
+                <field name="layout_style"/>
+                <field name="show_watermark" widget="boolean_toggle"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_letterhead_form" model="ir.ui.view">
+        <field name="name">brand.kit.letterhead.form</field>
+        <field name="model">brand.kit.letterhead</field>
+        <field name="arch" type="xml">
+            <form string="Letterhead &amp; Stationery Template">
+                <header>
+                    <button name="action_apply_to_company_reports" type="object" string="Apply to Company Reports" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Document Format &amp; Theme">
+                            <field name="name"/>
+                            <field name="kit_id"/>
+                            <field name="design_mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="sequence"/>
+                            <field name="paper_size"/>
+                            <field name="doc_type"/>
+                            <field name="layout_style" invisible="design_mode == 'custom_upload'"/>
+                            <field name="accent_color" widget="color" invisible="design_mode == 'custom_upload'"/>
+                            <field name="logo_asset_id" invisible="design_mode == 'custom_upload'"/>
+                            <field name="show_watermark" invisible="design_mode == 'custom_upload'"/>
+                            <field name="website_published"/>
+                        </group>
+                        <group string="Custom Uploaded File" invisible="design_mode != 'custom_upload'">
+                            <field name="custom_file" filename="custom_filename"/>
+                            <field name="custom_filename" invisible="1"/>
+                        </group>
+                        <group string="Header &amp; Footer Identity" invisible="design_mode == 'custom_upload'">
+                            <field name="company_display_name"/>
+                            <field name="header_tagline"/>
+                            <field name="address_line"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                            <field name="website_url"/>
+                            <field name="legal_footer"/>
+                        </group>
+                    </group>
+                    <group string="Default Sample Content" invisible="design_mode == 'custom_upload'">
+                        <field name="default_recipient"/>
+                        <field name="default_subject"/>
+                        <field name="default_body"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_letterhead" model="ir.actions.act_window">
+        <field name="name">Letterheads &amp; Docs</field>
+        <field name="res_model">brand.kit.letterhead</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- BRAND GUIDELINE RULES -->
+    <record id="view_brand_kit_guideline_rule_list" model="ir.ui.view">
+        <field name="name">brand.kit.guideline.rule.list</field>
+        <field name="model">brand.kit.guideline.rule</field>
+        <field name="arch" type="xml">
+            <list string="Brand Guidelines" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="kit_id"/>
+                <field name="category"/>
+                <field name="rule_type" widget="badge" decoration-success="rule_type == 'do'" decoration-danger="rule_type == 'dont'"/>
+                <field name="title"/>
+                <field name="description"/>
+                <field name="example_text"/>
+                <field name="website_published" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_guideline_rule_form" model="ir.ui.view">
+        <field name="name">brand.kit.guideline.rule.form</field>
+        <field name="model">brand.kit.guideline.rule</field>
+        <field name="arch" type="xml">
+            <form string="Brand Guideline Rule">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="kit_id"/>
+                            <field name="category"/>
+                            <field name="rule_type"/>
+                            <field name="sequence"/>
+                            <field name="website_published"/>
+                        </group>
+                        <group>
+                            <field name="title"/>
+                            <field name="example_text"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Clear guidance on how to apply or avoid this pattern..."/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_guideline_rule" model="ir.actions.act_window">
+        <field name="name">Brand Guidelines</field>
+        <field name="res_model">brand.kit.guideline.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ANALYTICS LOGS -->
+    <record id="view_brand_kit_log_list" model="ir.ui.view">
+        <field name="name">brand.kit.download.log.list</field>
+        <field name="model">brand.kit.download.log</field>
+        <field name="arch" type="xml">
+            <list string="Usage Logs" create="0" edit="0">
+                <field name="create_date"/>
+                <field name="kit_id"/>
+                <field name="action_type" widget="badge"/>
+                <field name="asset_id"/>
+                <field name="referer_host"/>
+                <field name="visitor_ip_hash"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_log_graph" model="ir.ui.view">
+        <field name="name">brand.kit.download.log.graph</field>
+        <field name="model">brand.kit.download.log</field>
+        <field name="arch" type="xml">
+            <graph string="Brand Kit Activity" type="bar">
+                <field name="action_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_log_pivot" model="ir.ui.view">
+        <field name="name">brand.kit.download.log.pivot</field>
+        <field name="model">brand.kit.download.log</field>
+        <field name="arch" type="xml">
+            <pivot string="Brand Kit Analytics">
+                <field name="kit_id" type="row"/>
+                <field name="action_type" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_log" model="ir.actions.act_window">
+        <field name="name">Usage Analytics</field>
+        <field name="res_model">brand.kit.download.log</field>
+        <field name="view_mode">graph,pivot,list</field>
+    </record>
+
+    <!-- ASSET REQUESTS -->
+    <record id="view_brand_kit_request_list" model="ir.ui.view">
+        <field name="name">brand.kit.request.list</field>
+        <field name="model">brand.kit.request</field>
+        <field name="arch" type="xml">
+            <list string="Asset Requests">
+                <field name="create_date"/>
+                <field name="kit_id"/>
+                <field name="requester_name"/>
+                <field name="requester_email"/>
+                <field name="requester_company"/>
+                <field name="asset_needed"/>
+                <field name="state" widget="badge" decoration-warning="state == 'new'" decoration-info="state == 'in_progress'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_brand_kit_request_form" model="ir.ui.view">
+        <field name="name">brand.kit.request.form</field>
+        <field name="model">brand.kit.request</field>
+        <field name="arch" type="xml">
+            <form string="Asset Request">
+                <header>
+                    <button name="action_mark_in_progress" type="object" string="Start Work" class="btn-secondary" invisible="state != 'new'"/>
+                    <button name="action_mark_done" type="object" string="Mark Delivered" class="btn-primary" invisible="state == 'done'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,in_progress,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="kit_id"/>
+                            <field name="requester_name"/>
+                            <field name="requester_email"/>
+                            <field name="requester_company"/>
+                        </group>
+                        <group>
+                            <field name="asset_needed"/>
+                            <field name="crm_lead_id" readonly="1" invisible="not crm_lead_id"/>
+                        </group>
+                    </group>
+                    <field name="notes"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_request" model="ir.actions.act_window">
+        <field name="name">Asset Requests</field>
+        <field name="res_model">brand.kit.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- INFO WIZARD VIEWS (About / Support / What's Next?) -->
+    <record id="view_brand_kit_info_form" model="ir.ui.view">
+        <field name="name">brand.kit.info.wizard.form</field>
+        <field name="model">brand.kit.info.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Brand Kit &amp; Media Hub Info" create="0" edit="0">
+                <sheet>
+                    <field name="tab" invisible="1"/>
+                    <div class="mb-3">
+                        <h2 class="mb-1">Brand Kit &amp; Media Hub</h2>
+                        <span class="badge text-bg-success me-2">LGPL-3 Open Source</span>
+                        <span class="text-muted">Version <field name="module_version" readonly="1" nolabel="1" class="d-inline"/></span>
+                    </div>
+                    <group invisible="tab != 'about'">
+                        <p>Open-source, zero-hardcode multi-brand marketing asset hub for Odoo. Store media assets, swatches with WCAG contrast checks, typography, boilerplate copy, and dynamic HTML email signatures—with a 1-click toggle between public portal and internal-only mode.</p>
+                        <field name="changelog_text" readonly="1" widget="text" string="Changelog"/>
+                        <button name="action_open_blog" type="object" string="Technical Notes &amp; Architecture Blog" class="btn-secondary"/>
+                    </group>
+                    <group invisible="tab != 'support'">
+                        <p>Need help configuring CDN storage, SSO access, or custom brand portal themes? Open a ticket or copy the zero-secret diagnostics below.</p>
+                        <field name="diagnostics_text" readonly="1" widget="text" string="System Diagnostics (Copyable)"/>
+                        <div>
+                            <button name="action_open_support_ticket" type="object" string="Open Support Ticket" class="btn-primary me-2"/>
+                            <a href="mailto:support@coqui.cloud" class="btn btn-secondary" role="button">Email support@coqui.cloud</a>
+                        </div>
+                    </group>
+                    <group invisible="tab != 'next'">
+                        <p><strong>Engineering Philosophy:</strong> Built with Lean Six Sigma / Kaizen continuous improvement and human-centered simplicity—zero lock-in, full source access, and plain-English workflows.</p>
+                        <p><strong>Planned Roadmap:</strong> Automatic SVG-to-PNG rasterizer, bulk asset expiry notifications, multi-company press release templates, and optional S3/R2 signed URL integration.</p>
+                        <button name="action_open_support_ticket" type="object" string="Suggest an Improvement" class="btn-primary"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_brand_kit_info_about" model="ir.actions.act_window">
+        <field name="name">About</field>
+        <field name="res_model">brand.kit.info.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'about'}</field>
+    </record>
+    <record id="action_brand_kit_info_support" model="ir.actions.act_window">
+        <field name="name">Support</field>
+        <field name="res_model">brand.kit.info.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'support'}</field>
+    </record>
+    <record id="action_brand_kit_info_next" model="ir.actions.act_window">
+        <field name="name">What's Next?</field>
+        <field name="res_model">brand.kit.info.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'next'}</field>
+    </record>
+
+    <!-- MENUS -->
+    <menuitem id="menu_brand_kit_root" name="Brand Kit" sequence="55" web_icon="odoo_brand_kit_media_hub_coquicloud,static/description/icon_tile.png"/>
+    <menuitem id="menu_brand_kit_kits" name="Brand Kits" parent="menu_brand_kit_root" action="action_brand_kit" sequence="10"/>
+    <menuitem id="menu_brand_kit_assets" name="Media Library" parent="menu_brand_kit_root" action="action_brand_kit_asset" sequence="20"/>
+    <menuitem id="menu_brand_kit_identity" name="Identity &amp; Copy" parent="menu_brand_kit_root" sequence="30"/>
+    <menuitem id="menu_brand_kit_colors" name="Color Swatches" parent="menu_brand_kit_identity" action="action_brand_kit_color" sequence="10"/>
+    <menuitem id="menu_brand_kit_fonts" name="Typography" parent="menu_brand_kit_identity" action="action_brand_kit_font" sequence="20"/>
+    <menuitem id="menu_brand_kit_copy" name="Approved Copy" parent="menu_brand_kit_identity" action="action_brand_kit_copy" sequence="30"/>
+    <menuitem id="menu_brand_kit_signatures" name="Email Signatures" parent="menu_brand_kit_root" action="action_brand_kit_signature" sequence="40"/>
+    <menuitem id="menu_brand_kit_banners" name="Social Banners" parent="menu_brand_kit_root" action="action_brand_kit_banner_preset" sequence="42"/>
+    <menuitem id="menu_brand_kit_cards" name="Business Cards" parent="menu_brand_kit_root" action="action_brand_kit_card_template" sequence="44"/>
+    <menuitem id="menu_brand_kit_letterheads" name="Letterheads &amp; Docs" parent="menu_brand_kit_root" action="action_brand_kit_letterhead" sequence="46"/>
+    <menuitem id="menu_brand_kit_guidelines" name="Brand Guidelines" parent="menu_brand_kit_root" action="action_brand_kit_guideline_rule" sequence="48"/>
+    <menuitem id="menu_brand_kit_requests" name="Asset Requests" parent="menu_brand_kit_root" action="action_brand_kit_request" sequence="50"/>
+    <menuitem id="menu_brand_kit_analytics" name="Analytics" parent="menu_brand_kit_root" action="action_brand_kit_log" sequence="60"/>
+    <menuitem id="menu_brand_kit_categories" name="Categories" parent="menu_brand_kit_root" action="action_brand_kit_category" sequence="70"/>
+</odoo>

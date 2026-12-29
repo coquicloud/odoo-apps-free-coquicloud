@@ -1,0 +1,230 @@
+# -*- coding: utf-8 -*-
+import base64
+import io
+import json
+import zipfile
+
+from odoo.exceptions import ValidationError
+from odoo.tests.common import HttpCase, tagged
+
+
+@tagged('post_install', '-at_install')
+class TestBrandKitMediaHub(HttpCase):
+
+    def setUp(self):
+        super().setUp()
+        self.cat = self.env['brand.kit.category'].search([('code', '=', 'logos')], limit=1)
+        if not self.cat:
+            self.cat = self.env['brand.kit.category'].create({'name': 'Logos', 'code': 'logos'})
+        self.kit = self.env['brand.kit'].create({
+            'name': 'QA Test Brand',
+            'slug': 'qa-test-brand',
+            'tagline': 'Clean test brand kit',
+            'is_default': True,
+            'website_published': True,
+            'access_mode': 'public',
+        })
+        self.asset = self.env['brand.kit.asset'].create({
+            'name': 'QA Sample Badge',
+            'kit_id': self.kit.id,
+            'category_id': self.cat.id,
+            'media_type': 'badge_alpha',
+            'theme_hint': 'transparent',
+            'storage_mode': 'attachment',
+            'file_name': 'sample.txt',
+            'file_data': base64.b64encode(b'hello-brand-kit'),
+            'state': 'approved',
+            'website_published': True,
+        })
+        self.color = self.env['brand.kit.color'].create({
+            'kit_id': self.kit.id,
+            'name': 'Deep Emerald',
+            'role': 'primary',
+            'hex_code': '#064e3b',
+        })
+        self.sig = self.env['brand.kit.signature'].create({
+            'kit_id': self.kit.id,
+            'name': 'Default Light Sig',
+            'theme': 'light',
+            'default_person_name': 'Jane Tester',
+            'default_company_name': 'Acme <Test>',
+            'default_email': 'jane@example.com',
+            'links_csv': 'Home|https://example.com, Bad|javascript:alert(1)',
+        })
+
+    def test_01_wcag_color_metrics(self):
+        self.assertTrue(self.color.rgb_value.startswith('rgb('))
+        self.assertGreater(self.color.contrast_white, 7.0)
+        self.assertGreater(self.color.contrast_black, 1.0)
+        with self.assertRaises(ValidationError):
+            self.env['brand.kit.color'].create({
+                'kit_id': self.kit.id,
+                'name': 'Invalid',
+                'hex_code': 'not-a-hex',
+            })
+
+    def test_02_signature_escaping_and_apply(self):
+        rendered = self.sig.render_signature_html()
+        self.assertIn('Acme &lt;Test&gt;', rendered)
+        self.assertNotIn('javascript:alert(1)', rendered)
+        self.sig.action_apply_to_my_odoo_signature()
+        self.assertIn('Acme', str(self.env.user.signature or ''))
+
+    def test_03_public_portal_manifest_zip_and_toggle(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        if hasattr(ICP, 'set_str'):
+            ICP.set_str('brand_kit.public_enabled', 'True')
+        else:
+            ICP.set_param('brand_kit.public_enabled', 'True')
+
+        resp = self.url_open('/brand-kit/qa-test-brand')
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('QA Test Brand', resp.text)
+
+        mresp = self.url_open('/brand-kit/qa-test-brand/manifest.json')
+        self.assertEqual(mresp.status_code, 200)
+        payload = json.loads(mresp.text)
+        self.assertEqual(len(payload['assets']), 1)
+
+        zresp = self.url_open('/brand-kit/qa-test-brand/press-kit.zip')
+        self.assertEqual(zresp.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(zresp.content)) as zf:
+            self.assertIn('BRAND_GUIDELINES.md', zf.namelist())
+
+        # Flip global Web Display toggle OFF -> anonymous visitor gets 404
+        if hasattr(ICP, 'set_str'):
+            ICP.set_str('brand_kit.public_enabled', 'False')
+        else:
+            ICP.set_param('brand_kit.public_enabled', 'False')
+        resp_off = self.url_open('/brand-kit/qa-test-brand')
+        self.assertEqual(resp_off.status_code, 404)
+
+    def test_04_token_access_and_rotation(self):
+        self.kit.write({'access_mode': 'token'})
+        bad = self.url_open('/brand-kit/qa-test-brand?token=wrongtoken')
+        self.assertEqual(bad.status_code, 403)
+        old_tok = self.kit.share_token
+        good = self.url_open(f'/brand-kit/qa-test-brand?token={old_tok}')
+        self.assertEqual(good.status_code, 200)
+        self.kit.action_regenerate_token()
+        self.assertNotEqual(self.kit.share_token, old_tok)
+        revoked = self.url_open(f'/brand-kit/qa-test-brand?token={old_tok}')
+        self.assertEqual(revoked.status_code, 403)
+
+    def test_05_asset_request_endpoint(self):
+        res = self.url_open(
+            '/brand-kit/api/request',
+            data=json.dumps({
+                'kit_id': self.kit.id,
+                'name': 'Alex Press',
+                'email': 'alex@press.example',
+                'asset_needed': 'SVG monochrome logo',
+            }).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.text)
+        self.assertTrue(data.get('ok'))
+        req = self.env['brand.kit.request'].browse(data['id'])
+        self.assertEqual(req.asset_needed, 'SVG monochrome logo')
+
+    def test_06_signature_studio_vcard_and_standalone(self):
+        self.sig.write({
+            'layout_style': 'classic_split',
+            'social_links_csv': 'LinkedIn|https://linkedin.com/in/test|0A66C2',
+            'cta_links_csv': 'Book Call|https://example.com/book|059669',
+            'vision_text': 'Clean reliable engineering.',
+            'legal_notice': 'Confidential message.',
+            'utm_campaign': 'qa_sig',
+            'enable_utm': True,
+        })
+        html_out = self.sig.render_signature_html()
+        self.assertIn('[if mso]', html_out)
+        self.assertIn('utm_campaign=qa_sig', html_out)
+        self.assertIn('Confidential message.', html_out)
+
+        v_resp = self.url_open(f'/brand-kit/signature/{self.sig.id}/view')
+        self.assertEqual(v_resp.status_code, 200)
+        self.assertIn('Jane Tester', v_resp.text)
+
+        vcf_resp = self.url_open(f'/brand-kit/signature/{self.sig.id}/vcard.vcf?name=Custom+User&email=custom@example.com')
+        self.assertEqual(vcf_resp.status_code, 200)
+        self.assertIn('BEGIN:VCARD', vcf_resp.text)
+        self.assertIn('FN:Custom User', vcf_resp.text)
+
+    def test_07_cmyk_seed_presets_tokens_brandbook_and_qr(self):
+        # CMYK computation on color swatch
+        self.assertTrue(self.color.cmyk_value and 'C:' in self.color.cmyk_value and 'K:' in self.color.cmyk_value)
+
+        # Idempotent preset seeding (10 banners, 2 cards, 2 letterheads, 6 rules)
+        self.kit.action_seed_standard_presets()
+        self.assertEqual(len(self.kit.banner_preset_ids), 10)
+        self.assertEqual(len(self.kit.card_template_ids), 2)
+        self.assertEqual(len(self.kit.letterhead_ids), 2)
+        self.assertEqual(len(self.kit.guideline_rule_ids), 6)
+        self.kit.action_seed_standard_presets()
+        self.assertEqual(len(self.kit.banner_preset_ids), 10)
+
+        # Design tokens CSS & JSON
+        css_resp = self.url_open('/brand-kit/qa-test-brand/tokens.css')
+        self.assertEqual(css_resp.status_code, 200)
+        self.assertIn(':root', css_resp.text)
+        self.assertIn('#064e3b', css_resp.text.lower())
+
+        tok_resp = self.url_open('/brand-kit/qa-test-brand/tokens.json')
+        self.assertEqual(tok_resp.status_code, 200)
+        tok_json = json.loads(tok_resp.text)
+        self.assertIn('color', tok_json)
+
+        # Printable brand book
+        bb_resp = self.url_open('/brand-kit/qa-test-brand/brand-book')
+        self.assertEqual(bb_resp.status_code, 200)
+        self.assertIn('QA Test Brand', bb_resp.text)
+
+        # Local QR SVG endpoint
+        qr_resp = self.url_open('/brand-kit/qr.svg?data=https%3A%2F%2Fexample.com')
+        self.assertEqual(qr_resp.status_code, 200)
+        self.assertIn('<svg', qr_resp.text)
+
+        # Letterhead download (HTML & Word .doc)
+        lh = self.kit.letterhead_ids[:1]
+        lh_resp = self.url_open(f'/brand-kit/letterhead/{lh.id}/download?fmt=html')
+        self.assertEqual(lh_resp.status_code, 200)
+        doc_resp = self.url_open(f'/brand-kit/letterhead/{lh.id}/download?fmt=doc')
+        self.assertEqual(doc_resp.status_code, 200)
+
+        # Enriched ZIP includes design tokens & letterheads
+        zresp = self.url_open('/brand-kit/qa-test-brand/press-kit.zip')
+        self.assertEqual(zresp.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(zresp.content)) as zf:
+            names = zf.namelist()
+            self.assertIn('design_tokens.css', names)
+            self.assertIn('design_tokens.json', names)
+            self.assertTrue(any(n.startswith('letterheads/') for n in names))
+
+        # Honeypot silent drop & bad email rejection
+        hp_res = self.url_open(
+            '/brand-kit/api/request',
+            data=json.dumps({
+                'kit_id': self.kit.id,
+                'website_hp': 'http://spam.example',
+                'name': 'Bot',
+                'email': 'bot@example.com',
+                'asset_needed': 'Spam',
+            }).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(hp_res.status_code, 200)
+        self.assertEqual(self.env['brand.kit.request'].search_count([('requester_name', '=', 'Bot')]), 0)
+
+        bad_email = self.url_open(
+            '/brand-kit/api/request',
+            data=json.dumps({
+                'kit_id': self.kit.id,
+                'name': 'Bad',
+                'email': 'not-an-email',
+                'asset_needed': 'Logo',
+            }).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(bad_email.status_code, 400)
