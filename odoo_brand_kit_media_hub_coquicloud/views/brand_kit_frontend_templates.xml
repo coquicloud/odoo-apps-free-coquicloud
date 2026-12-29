@@ -1,0 +1,1073 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="brand_kit_access_denied" name="Brand Kit Access Denied">
+        <t t-call="website.layout">
+            <div class="container py-5 text-center" style="min-height: 60vh;">
+                <div class="card shadow-sm mx-auto p-5" style="max-width: 560px; border-radius: 16px;">
+                    <div class="mb-3" style="font-size: 44px;">&#128274;</div>
+                    <h1 class="h3 mb-2">Private Brand Kit</h1>
+                    <p class="text-muted mb-4">
+                        This brand kit is protected. Please use the private share link provided by your contact or sign in with an authorized account.
+                    </p>
+                    <div>
+                        <a href="/web/login" class="btn btn-primary me-2">Sign In</a>
+                        <a href="/" class="btn btn-outline-secondary">Back to Home</a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="brand_kit_portal_page" name="Brand Kit Portal">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="kit.name"/>
+            <t t-set="head">
+                <link rel="canonical" t-att-href="canonical_url"/>
+                <meta property="og:type" content="website"/>
+                <meta property="og:title" t-att-content="kit.name"/>
+                <meta property="og:description" t-att-content="kit.tagline or kit.description or kit.name"/>
+                <meta property="og:url" t-att-content="canonical_url"/>
+                <meta t-if="og_image" property="og:image" t-att-content="og_image"/>
+                <meta name="twitter:card" content="summary_large_image"/>
+                <meta name="twitter:title" t-att-content="kit.name"/>
+                <meta name="twitter:description" t-att-content="kit.tagline or kit.description or kit.name"/>
+            </t>
+            <div id="wrap"
+                 t-attf-class="bk-portal #{theme_class} bk-mode-#{initial_mode}"
+                 t-att-data-kit-id="kit.id"
+                 t-att-data-kit-slug="kit.slug"
+                 t-att-data-company-name="kit.company_id.name"
+                 t-att-data-default-mode="initial_mode"
+                 t-att-data-token="token"
+                 t-att-style="'--bk-accent: ' + (kit.accent_color or '#10b981') + ';'">
+                <t t-foreach="font_imports" t-as="fi">
+                    <link rel="stylesheet" t-att-href="fi"/>
+                </t>
+
+                <t t-if="admin_notice">
+                    <div class="bk-admin-banner">
+                        <strong>Staff Preview:</strong> <t t-out="admin_notice"/>
+                    </div>
+                </t>
+
+                <!-- Hero -->
+                <header class="bk-hero">
+                    <div class="bk-container">
+                        <div class="bk-eyebrow">
+                            <span class="bk-dot"/>
+                            <t t-out="kit.company_id.name"/> &#8226; <t t-out="kit.portal_eyebrow_label or 'Brand Kit &amp; Media Hub'"/>
+                        </div>
+                        <h1 class="bk-title"><t t-out="kit.name"/></h1>
+                        <p class="bk-lead" t-if="kit.tagline"><t t-out="kit.tagline"/></p>
+                        <p class="bk-desc" t-if="kit.description"><t t-out="kit.description"/></p>
+
+                        <!-- Multi-Kit Switcher (shown automatically when >1 public kit exists) -->
+                        <div class="bk-kit-switcher" t-if="public_kits and len(public_kits) &gt; 1">
+                            <span class="bk-switcher-label">Brand Kits:</span>
+                            <t t-foreach="public_kits" t-as="pk">
+                                <a t-attf-href="/brand-kit/#{pk.slug}"
+                                   t-attf-class="bk-kit-pill #{'active' if pk.id == kit.id else ''}">
+                                    <t t-out="pk.name"/>
+                                </a>
+                            </t>
+                        </div>
+
+                        <div class="bk-hero-bar">
+                            <div class="bk-stats">
+                                <span class="bk-stat-pill"><strong><t t-out="total_assets"/></strong> Media Assets</span>
+                                <span class="bk-stat-pill" t-if="colors"><strong><t t-out="len(colors)"/></strong> Color Swatches</span>
+                                <span class="bk-stat-pill" t-if="fonts"><strong><t t-out="len(fonts)"/></strong> Fonts</span>
+                                <span class="bk-stat-pill" t-if="signatures and kit.show_signature_tab"><strong><t t-out="len(signatures)"/></strong> Email Signatures</span>
+                                <span class="bk-stat-pill" t-if="has_banners_tab"><strong><t t-out="len(banner_presets)"/></strong> Banner Presets</span>
+                                <span class="bk-stat-pill" t-if="has_cards_tab"><strong><t t-out="len(card_templates)"/></strong> Card Templates</span>
+                                <span class="bk-stat-pill" t-if="has_letterheads_tab"><strong><t t-out="len(letterheads)"/></strong> Letterheads</span>
+                            </div>
+                            <div class="bk-hero-actions">
+                                <button t-if="kit.show_day_night_toggle" type="button" class="bk-btn bk-btn-toggle" id="bk-theme-toggle" aria-label="Toggle Day or Night Mode">
+                                    <t t-if="initial_mode == 'day'">&#127769; Night Mode</t>
+                                    <t t-else="">&#9728;&#65039; Day Mode</t>
+                                </button>
+                                <a t-if="design_tokens_enabled" class="bk-btn bk-btn-secondary" t-attf-href="/brand-kit/#{kit.slug}/brand-book#{token_q}" target="_blank">&#128214; Brand Book</a>
+                                <a t-if="design_tokens_enabled" class="bk-btn bk-btn-secondary" t-attf-href="/brand-kit/#{kit.slug}/tokens.css#{token_q}" target="_blank">&#127912; Tokens CSS</a>
+                                <a t-if="zip_enabled" class="bk-btn bk-btn-primary" t-attf-href="/brand-kit/#{kit.slug}/press-kit.zip#{token_q}">&#8681; <t t-out="kit.zip_button_label or 'Download Press Kit ZIP'"/></a>
+                                <a t-if="json_enabled" class="bk-btn bk-btn-secondary" t-attf-href="/brand-kit/#{kit.slug}/manifest.json#{token_q}" target="_blank">{ } <t t-out="kit.json_button_label or 'JSON API'"/></a>
+                                <button t-if="req_enabled" type="button" class="bk-btn bk-btn-secondary" id="bk-open-request"><t t-out="kit.request_button_label or 'Request Format'"/></button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Sticky Tabs + Live Search -->
+                <nav class="bk-tabs-wrap" aria-label="Brand kit sections">
+                    <div class="bk-container bk-tabs-inner">
+                        <div class="bk-tabs" role="tablist">
+                            <t t-foreach="asset_tabs" t-as="tab">
+                                <button type="button" role="tab"
+                                        t-attf-class="bk-tab-btn #{'active' if default_tab == 'cat-' + tab['category'].code else ''}"
+                                        t-attf-data-tab="cat-#{tab['category'].code}"
+                                        t-att-aria-selected="'true' if default_tab == 'cat-' + tab['category'].code else 'false'">
+                                    <span><t t-out="tab['category'].icon_emoji or '&#128193;'"/> <t t-out="tab['category'].name"/></span>
+                                    <span class="bk-tab-count"><t t-out="len(tab['assets'])"/></span>
+                                </button>
+                            </t>
+                            <button t-if="has_identity_tab" type="button" role="tab"
+                                    t-attf-class="bk-tab-btn #{'active' if default_tab == 'identity' else ''}"
+                                    data-tab="identity"
+                                    t-att-aria-selected="'true' if default_tab == 'identity' else 'false'">
+                                <span>&#127912; <t t-out="kit.identity_tab_label or 'Identity &amp; Guidelines'"/></span>
+                                <span class="bk-tab-count"><t t-out="len(colors) + len(fonts) + len(copies) + len(guideline_rules)"/></span>
+                            </button>
+                            <button t-if="has_banners_tab" type="button" role="tab"
+                                    t-attf-class="bk-tab-btn #{'active' if default_tab == 'banners' else ''}"
+                                    data-tab="banners"
+                                    t-att-aria-selected="'true' if default_tab == 'banners' else 'false'">
+                                <span>&#128444;&#65039; <t t-out="kit.banners_tab_label or 'Social &amp; Web Banners'"/></span>
+                                <span class="bk-tab-count"><t t-out="len(banner_presets)"/></span>
+                            </button>
+                            <button t-if="has_cards_tab" type="button" role="tab"
+                                    t-attf-class="bk-tab-btn #{'active' if default_tab == 'cards' else ''}"
+                                    data-tab="cards"
+                                    t-att-aria-selected="'true' if default_tab == 'cards' else 'false'">
+                                <span>&#128179; <t t-out="kit.cards_tab_label or 'Business Cards'"/></span>
+                                <span class="bk-tab-count"><t t-out="len(card_templates)"/></span>
+                            </button>
+                            <button t-if="has_letterheads_tab" type="button" role="tab"
+                                    t-attf-class="bk-tab-btn #{'active' if default_tab == 'letterheads' else ''}"
+                                    data-tab="letterheads"
+                                    t-att-aria-selected="'true' if default_tab == 'letterheads' else 'false'">
+                                <span>&#128196; <t t-out="kit.letterheads_tab_label or 'Letterheads &amp; Docs'"/></span>
+                                <span class="bk-tab-count"><t t-out="len(letterheads)"/></span>
+                            </button>
+                            <button t-if="has_signatures_tab" type="button" role="tab"
+                                    t-attf-class="bk-tab-btn #{'active' if default_tab == 'signatures' else ''}"
+                                    data-tab="signatures"
+                                    t-att-aria-selected="'true' if default_tab == 'signatures' else 'false'">
+                                <span>&#9993;&#65039; <t t-out="kit.signature_tab_label or 'Signature Builder'"/></span>
+                                <span class="bk-tab-count"><t t-out="len(signatures)"/></span>
+                            </button>
+                        </div>
+                        <div class="bk-search-wrap" t-if="kit.show_search_bar">
+                            <input type="search" id="bk-search" class="bk-search" placeholder="Search assets, tags, colors..." aria-label="Search brand kit"/>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- Main Panels -->
+                <main class="bk-container bk-main">
+                    <!-- Dynamic Category Asset Tabs -->
+                    <t t-foreach="asset_tabs" t-as="tab">
+                        <section t-attf-id="bk-panel-cat-#{tab['category'].code}"
+                                 t-attf-class="bk-panel #{'active' if default_tab == 'cat-' + tab['category'].code else ''}"
+                                 role="tabpanel">
+                            <div class="bk-section-head">
+                                <h2><t t-out="tab['category'].icon_emoji or ''"/> <t t-out="tab['category'].name"/></h2>
+                                <p t-if="tab['category'].description"><t t-out="tab['category'].description"/></p>
+                            </div>
+                            <div class="bk-grid">
+                                <t t-foreach="tab['assets']" t-as="asset">
+                                    <t t-set="media_url" t-value="asset._portal_media_url(token=token or None)"/>
+                                    <t t-set="dl_url" t-value="asset._portal_download_url(token=token or None)"/>
+                                    <t t-set="sec_url" t-value="asset._portal_secondary_url(token=token or None)"/>
+                                    <t t-set="search_blob" t-value="((asset.name or '') + ' ' + (asset.code_badge or '') + ' ' + (asset.description or '') + ' ' + (asset.chips_csv or '')).lower()"/>
+                                    <article t-attf-class="bk-card #{'featured' if asset.featured else ''}" t-att-data-search="search_blob">
+                                        <t t-if="asset.media_type in ('video', 'image', 'gif', 'webp', 'svg', 'badge_alpha')">
+                                            <div t-attf-class="bk-media-box #{'light-bg' if asset.theme_hint == 'light' else ('checker-dark badge-pad' if asset.theme_hint == 'transparent' else '')}">
+                                                <span t-if="asset.code_badge" t-attf-class="bk-code-badge #{asset.badge_style}"><t t-out="asset.code_badge"/></span>
+                                                <video t-if="asset.media_type == 'video'" controls="controls" preload="metadata" playsinline="playsinline" t-att-src="media_url"/>
+                                                <img t-else="" t-att-src="media_url" t-att-alt="asset.name" loading="lazy"/>
+                                            </div>
+                                        </t>
+
+                                        <div class="bk-card-body">
+                                            <div t-if="asset.media_type in ('audio', 'document', 'archive') and asset.code_badge" class="mb-1">
+                                                <span t-attf-class="bk-code-badge inline #{asset.badge_style}"><t t-out="asset.code_badge"/></span>
+                                            </div>
+                                            <h3 class="bk-card-title"><t t-out="asset.name"/></h3>
+                                            <p class="bk-card-desc" t-if="asset.description"><t t-out="asset.description"/></p>
+                                            <div class="bk-chips" t-if="asset.chips_list or asset.resolution_label or asset.duration_label">
+                                                <span class="bk-chip green" t-if="asset.resolution_label"><t t-out="asset.resolution_label"/></span>
+                                                <span class="bk-chip sky" t-if="asset.duration_label"><t t-out="asset.duration_label"/></span>
+                                                <t t-foreach="asset.chips_list" t-as="chip">
+                                                    <span class="bk-chip"><t t-out="chip"/></span>
+                                                </t>
+                                            </div>
+                                            <audio t-if="asset.media_type == 'audio'" controls="controls" preload="metadata" t-att-src="media_url" t-att-loop="'loop' if 'loop' in (asset.name or '').lower() else None"/>
+                                            <div class="bk-actions">
+                                                <a class="bk-btn bk-btn-primary" t-att-href="dl_url" t-att-data-asset-id="asset.id">Download</a>
+                                                <a t-if="sec_url" class="bk-btn" t-att-href="sec_url"><t t-out="asset.secondary_label or 'Alternate Format'"/></a>
+                                                <button t-if="asset.theme_hint == 'transparent'" type="button" class="bk-btn bk-btn-secondary bk-toggle-bg">Toggle Bg</button>
+                                                <button type="button" class="bk-btn bk-btn-secondary bk-copy-url" t-att-data-url="media_url" t-att-data-asset-id="asset.id">Copy URL</button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                </t>
+                            </div>
+                        </section>
+                    </t>
+
+                    <!-- Identity & Guidelines Tab -->
+                    <section t-if="has_identity_tab" id="bk-panel-identity" t-attf-class="bk-panel #{'active' if default_tab == 'identity' else ''}" role="tabpanel">
+                        <div class="bk-section-head">
+                            <h2>&#127912; <t t-out="kit.identity_heading or 'Identity, Swatches &amp; Approved Copy'"/></h2>
+                            <p t-if="kit.identity_subtitle"><t t-out="kit.identity_subtitle"/></p>
+                        </div>
+
+                        <t t-if="colors">
+                            <div class="bk-subhead">Official Color Palette (<t t-out="len(colors)"/>)</div>
+                            <div class="bk-color-grid">
+                                <t t-foreach="colors" t-as="col">
+                                    <div class="bk-color-card" t-att-data-search="(col.name + ' ' + col.hex_code + ' ' + col.role + ' ' + (col.pantone_code or '') + ' ' + (col.cmyk_value or '')).lower()">
+                                        <div class="bk-swatch" t-attf-style="background:#{col.hex_code};"/>
+                                        <div class="bk-color-body">
+                                            <div class="bk-color-name"><t t-out="col.name"/></div>
+                                            <div class="bk-color-role"><t t-out="col.role"/></div>
+                                            <div class="bk-color-vals">
+                                                <button type="button" class="bk-copy-chip bk-copy-text" t-att-data-text="col.hex_code"><t t-out="col.hex_code"/></button>
+                                                <button type="button" class="bk-copy-chip bk-copy-text" t-att-data-text="col.rgb_value"><t t-out="col.rgb_value"/></button>
+                                                <button t-if="col.css_var" type="button" class="bk-copy-chip bk-copy-text" t-att-data-text="col.css_var"><t t-out="col.css_var"/></button>
+                                                <button t-if="col.cmyk_value" type="button" class="bk-copy-chip print-pill bk-copy-text" t-att-data-text="col.cmyk_value" title="Copy CMYK"><t t-out="col.cmyk_value"/></button>
+                                                <button t-if="col.pantone_code" type="button" class="bk-copy-chip print-pill bk-copy-text" t-att-data-text="col.pantone_code" title="Copy Pantone">PMS <t t-out="col.pantone_code"/></button>
+                                            </div>
+                                            <div class="bk-wcag">
+                                                <span t-attf-class="bk-wcag-pill #{'pass' if col.contrast_white &gt;= 4.5 else 'warn'}">W <t t-out="col.contrast_white"/>:1</span>
+                                                <span t-attf-class="bk-wcag-pill #{'pass' if col.contrast_black &gt;= 4.5 else 'warn'}">B <t t-out="col.contrast_black"/>:1</span>
+                                            </div>
+                                            <p class="bk-card-desc mt-1" t-if="col.usage_notes"><t t-out="col.usage_notes"/></p>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+
+                        <!-- Interactive WCAG 2.1 Contrast Pair Checker -->
+                        <div class="bk-subhead">Interactive WCAG 2.1 Contrast Pair Checker</div>
+                        <div class="bk-wcag-checker">
+                            <div class="bk-wcag-controls">
+                                <div class="bk-wcag-pickers">
+                                    <label>
+                                        Foreground
+                                        <input type="color" id="bk-wcag-fg" t-att-value="primary_hex or '#0f172a'"/>
+                                        <span class="small font-monospace" id="bk-wcag-fg-hex"><t t-out="primary_hex or '#0F172A'"/></span>
+                                    </label>
+                                    <button type="button" class="bk-btn bk-btn-secondary" id="bk-wcag-swap" title="Swap Foreground &amp; Background">&#8644;</button>
+                                    <label>
+                                        Background
+                                        <input type="color" id="bk-wcag-bg" value="#ffffff"/>
+                                        <span class="small font-monospace" id="bk-wcag-bg-hex">#FFFFFF</span>
+                                    </label>
+                                </div>
+                                <div class="bk-swatch-bar" t-if="colors">
+                                    <span class="bk-swatch-bar-label">FG:</span>
+                                    <t t-foreach="colors" t-as="wc">
+                                        <button type="button" class="bk-swatch-mini bk-wcag-swatch" data-target="fg" t-att-data-hex="wc.hex_code" t-att-title="'Foreground: ' + wc.name" t-attf-style="background:#{wc.hex_code};"/>
+                                    </t>
+                                </div>
+                                <div class="bk-swatch-bar" t-if="colors">
+                                    <span class="bk-swatch-bar-label">BG:</span>
+                                    <button type="button" class="bk-swatch-mini bk-wcag-swatch" data-target="bg" data-hex="#ffffff" title="Background: White" style="background:#ffffff;"/>
+                                    <button type="button" class="bk-swatch-mini bk-wcag-swatch" data-target="bg" data-hex="#0f172a" title="Background: Slate" style="background:#0f172a;"/>
+                                    <t t-foreach="colors" t-as="wc">
+                                        <button type="button" class="bk-swatch-mini bk-wcag-swatch" data-target="bg" t-att-data-hex="wc.hex_code" t-att-title="'Background: ' + wc.name" t-attf-style="background:#{wc.hex_code};"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="bk-wcag-preview" id="bk-wcag-preview" style="color:#0f172a;background:#ffffff;">
+                                <div class="bk-wcag-sample-lg">Aa Bb Cc — Accessible Brand Typography</div>
+                                <div class="bk-wcag-sample-sm">Body copy specimen: verify legibility before publishing headlines, buttons, or legal disclaimers across light and dark layouts.</div>
+                                <div class="bk-wcag-results">
+                                    <span class="bk-wcag-ratio-num" id="bk-wcag-ratio">--:1</span>
+                                    <span class="bk-wcag-badge" id="bk-wcag-aa-normal">AA Normal (4.5:1)</span>
+                                    <span class="bk-wcag-badge" id="bk-wcag-aa-large">AA Large (3.0:1)</span>
+                                    <span class="bk-wcag-badge" id="bk-wcag-aaa-normal">AAA Normal (7.0:1)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Design Tokens & Brand Book Export Bar -->
+                        <div class="bk-tokens-bar" t-if="design_tokens_enabled">
+                            <div class="bk-tokens-bar-text">
+                                <strong>&#9881;&#65039; Design Tokens &amp; Printable Brand Book</strong>
+                                <span>Export W3C Design Tokens (JSON), ready-to-drop CSS custom properties, or open the print-ready Brand Guidelines Book.</span>
+                            </div>
+                            <div class="bk-tokens-bar-actions">
+                                <button type="button" class="bk-btn bk-btn-primary" id="bk-copy-tokens-css">&#128203; Copy CSS Variables</button>
+                                <a class="bk-btn bk-btn-secondary" t-attf-href="/brand-kit/#{kit.slug}/tokens.css#{token_q}" target="_blank">&#8681; tokens.css</a>
+                                <a class="bk-btn bk-btn-secondary" t-attf-href="/brand-kit/#{kit.slug}/tokens.json#{token_q}" target="_blank">{ } tokens.json</a>
+                                <a class="bk-btn bk-btn-emerald" t-attf-href="/brand-kit/#{kit.slug}/brand-book#{token_q}" target="_blank">&#128214; Open Brand Book</a>
+                            </div>
+                        </div>
+
+                        <!-- Brand Do's & Don'ts Rules -->
+                        <t t-if="do_rules or dont_rules">
+                            <div class="bk-subhead">Brand Do's &amp; Don'ts (<t t-out="len(do_rules) + len(dont_rules)"/>)</div>
+                            <div class="bk-rules-grid">
+                                <div class="bk-rule-col">
+                                    <t t-foreach="do_rules" t-as="rule">
+                                        <div class="bk-rule-card do" t-att-data-search="((rule.title or '') + ' ' + (rule.description or '') + ' ' + (rule.category or '')).lower()">
+                                            <span class="bk-rule-tag">&#10003; DO &#8226; <t t-out="rule.category"/></span>
+                                            <h3 class="bk-rule-title"><t t-out="rule.title"/></h3>
+                                            <p class="bk-rule-desc" t-if="rule.description"><t t-out="rule.description"/></p>
+                                            <p class="bk-card-desc mt-1" t-if="rule.example_text"><em>Example:</em> <t t-out="rule.example_text"/></p>
+                                        </div>
+                                    </t>
+                                </div>
+                                <div class="bk-rule-col">
+                                    <t t-foreach="dont_rules" t-as="rule">
+                                        <div class="bk-rule-card dont" t-att-data-search="((rule.title or '') + ' ' + (rule.description or '') + ' ' + (rule.category or '')).lower()">
+                                            <span class="bk-rule-tag">&#10005; DON'T &#8226; <t t-out="rule.category"/></span>
+                                            <h3 class="bk-rule-title"><t t-out="rule.title"/></h3>
+                                            <p class="bk-rule-desc" t-if="rule.description"><t t-out="rule.description"/></p>
+                                            <p class="bk-card-desc mt-1" t-if="rule.example_text"><em>Avoid:</em> <t t-out="rule.example_text"/></p>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="fonts">
+                            <div class="bk-subhead">Typography Rules (<t t-out="len(fonts)"/>)</div>
+                            <div class="bk-grid">
+                                <t t-foreach="fonts" t-as="fn">
+                                    <article class="bk-card" t-att-data-search="(fn.name + ' ' + fn.role + ' ' + fn.font_family_css).lower()">
+                                        <div class="bk-card-body">
+                                            <div class="bk-chips"><span class="bk-chip sky"><t t-out="fn.role"/></span><span class="bk-chip" t-if="fn.weights">Weights: <t t-out="fn.weights"/></span></div>
+                                            <h3 class="bk-card-title"><t t-out="fn.name"/></h3>
+                                            <div class="bk-specimen" t-attf-style="font-family:#{fn.font_family_css};"><t t-out="fn.specimen_text"/></div>
+                                            <p class="bk-card-desc" t-if="fn.usage_notes"><t t-out="fn.usage_notes"/></p>
+                                            <div class="bk-actions">
+                                                <button type="button" class="bk-btn bk-btn-secondary bk-copy-text" t-att-data-text="fn.font_family_css">Copy CSS Family</button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                </t>
+                            </div>
+                        </t>
+
+                        <t t-if="copies">
+                            <div class="bk-subhead">Approved Brand Copy (<t t-out="len(copies)"/>)</div>
+                            <div class="bk-grid">
+                                <t t-foreach="copies" t-as="cp">
+                                    <article class="bk-card" t-att-data-search="(cp.title + ' ' + cp.copy_type + ' ' + (cp.content or '')).lower()">
+                                        <div class="bk-card-body">
+                                            <div class="bk-chips"><span class="bk-chip amber"><t t-out="cp.copy_type"/></span></div>
+                                            <h3 class="bk-card-title"><t t-out="cp.title"/></h3>
+                                            <pre class="bk-copy-pre"><t t-out="cp.content"/></pre>
+                                            <div class="bk-actions">
+                                                <button type="button" class="bk-btn bk-btn-primary bk-copy-text" t-att-data-text="cp.content">Copy Text</button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                </t>
+                            </div>
+                        </t>
+                    </section>
+
+                    <!-- Social & Web Banner Studio Tab -->
+                    <section t-if="has_banners_tab" id="bk-panel-banners" t-attf-class="bk-panel #{'active' if default_tab == 'banners' else ''}" role="tabpanel">
+                        <div class="bk-section-head">
+                            <h2>&#128444;&#65039; <t t-out="kit.banners_heading or 'Social Media &amp; Platform Banner Studio'"/></h2>
+                            <p t-if="kit.banners_subtitle"><t t-out="kit.banners_subtitle"/></p>
+                        </div>
+
+                        <div class="bk-sig-presets" id="bk-banner-presets">
+                            <t t-foreach="banner_presets" t-as="bn">
+                                <t t-set="bn_logo" t-value="bn.logo_asset_id._portal_media_url(token=token or None) if bn.logo_asset_id else ''"/>
+                                <button type="button"
+                                        t-attf-class="bk-preset-pill #{'active' if bn_index == 0 else ''}"
+                                        t-att-data-id="bn.id"
+                                        t-att-data-platform="bn.platform or 'custom'"
+                                        t-att-data-width="bn.width_px or 1200"
+                                        t-att-data-height="bn.height_px or 630"
+                                        t-att-data-safe-w="bn.safe_w_px or 0"
+                                        t-att-data-safe-h="bn.safe_h_px or 0"
+                                        t-att-data-safe-note="bn.safe_zone_note or ''"
+                                        t-att-data-layout="bn.layout_style or 'split_hero'"
+                                        t-att-data-bg="bn.bg_style or 'gradient'"
+                                        t-att-data-primary="bn.primary_color or primary_hex or '#0f172a'"
+                                        t-att-data-secondary="bn.secondary_color or secondary_hex or '#059669'"
+                                        t-att-data-text="bn.text_color or '#ffffff'"
+                                        t-att-data-logo="bn_logo"
+                                        t-att-data-headline="bn.default_headline or kit.name"
+                                        t-att-data-subheadline="bn.default_subheadline or kit.tagline or ''"
+                                        t-att-data-cta="bn.default_cta or ''"
+                                        t-att-data-url-label="bn.default_url_label or ''"
+                                        t-att-data-design-mode="bn.design_mode or 'builder'"
+                                        t-att-data-custom-banner="bn._custom_media_url(token=token or None)"
+                                        t-att-data-custom-banner-dl="bn._custom_media_url(token=token or None, download=True)"
+                                        t-att-data-custom-filename="bn.custom_banner_filename or ''"
+                                        t-att-data-safe-default="'1' if bn.show_safe_zone_default else '0'">
+                                    <t t-if="bn.design_mode == 'custom_upload'"><span class="bk-preset-badge">&#9733; Custom</span> </t><t t-out="bn.name"/> (<t t-out="bn.width_px"/>&#215;<t t-out="bn.height_px"/>)
+                                </button>
+                            </t>
+                        </div>
+
+                        <div class="bk-studio-panel">
+                            <div id="bk-banner-custom-stage" class="bk-custom-artwork-stage" style="display:none;">
+                                <div class="bk-custom-banner-frame">
+                                    <img id="bk-bn-custom-img" src="" alt="Custom Banner Artwork"/>
+                                </div>
+                                <div class="bk-studio-meta" id="bk-bn-custom-meta"/>
+                                <div class="bk-sig-export-bar">
+                                    <a class="bk-btn bk-btn-primary" id="bk-bn-custom-dl" href="#">&#11015; Download Original Artwork</a>
+                                </div>
+                            </div>
+
+                            <div id="bk-banner-builder-wrap">
+                            <div class="bk-sig-customizer">
+                                <label class="bk-studio-span-2">Headline<input type="text" id="bk-bn-headline" t-att-value="banner_presets[0].default_headline or kit.name"/></label>
+                                <label class="bk-studio-span-2">Subheadline<input type="text" id="bk-bn-subheadline" t-att-value="banner_presets[0].default_subheadline or kit.tagline or ''"/></label>
+                                <label>CTA Pill Label<input type="text" id="bk-bn-cta" t-att-value="banner_presets[0].default_cta or ''"/></label>
+                                <label>URL / Handle<input type="text" id="bk-bn-url" t-att-value="banner_presets[0].default_url_label or ''"/></label>
+                            </div>
+
+                            <div class="bk-sig-selectors">
+                                <label>Layout Style
+                                    <select id="bk-bn-layout">
+                                        <option value="split_hero">Split Hero</option>
+                                        <option value="centered_badge">Centered Badge</option>
+                                        <option value="left_editorial">Left Editorial</option>
+                                        <option value="diagonal_tech">Diagonal Tech</option>
+                                        <option value="minimal_bar">Minimal Bar</option>
+                                    </select>
+                                </label>
+                                <label>Background Style
+                                    <select id="bk-bn-bg">
+                                        <option value="gradient">Gradient</option>
+                                        <option value="mesh_glow">Mesh Glow</option>
+                                        <option value="geometric_grid">Geometric Grid</option>
+                                        <option value="solid_dark">Solid Dark</option>
+                                        <option value="solid_light">Solid Light</option>
+                                    </select>
+                                </label>
+                                <label>Primary Color<input type="color" id="bk-bn-primary" t-att-value="banner_presets[0].primary_color or primary_hex or '#0f172a'"/></label>
+                                <label>Secondary Color<input type="color" id="bk-bn-secondary" t-att-value="banner_presets[0].secondary_color or secondary_hex or '#059669'"/></label>
+                                <label>Text Color<input type="color" id="bk-bn-text" t-att-value="banner_presets[0].text_color or '#ffffff'"/></label>
+                                <label>Logo Asset
+                                    <select id="bk-bn-logo">
+                                        <option value="">(Monogram Badge)</option>
+                                        <t t-foreach="logo_candidates" t-as="lc">
+                                            <t t-set="lc_url" t-value="lc._portal_media_url(token=token or None)"/>
+                                            <option t-att-value="lc_url" t-att-selected="'selected' if banner_presets[0].logo_asset_id and banner_presets[0].logo_asset_id.id == lc.id else None">
+                                                <t t-out="lc.name"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="bk-swatch-bar" t-if="colors">
+                                <span class="bk-swatch-bar-label">Kit Colors (Primary):</span>
+                                <t t-foreach="colors" t-as="sc">
+                                    <button type="button" class="bk-swatch-mini bk-bn-swatch" data-target="primary" t-att-data-color="sc.hex_code" t-att-title="'Set Primary: ' + sc.name" t-attf-style="background:#{sc.hex_code};"/>
+                                </t>
+                                <span class="bk-swatch-bar-label ms-2">Secondary:</span>
+                                <t t-foreach="colors" t-as="sc">
+                                    <button type="button" class="bk-swatch-mini bk-bn-swatch" data-target="secondary" t-att-data-color="sc.hex_code" t-att-title="'Set Secondary: ' + sc.name" t-attf-style="background:#{sc.hex_code};"/>
+                                </t>
+                            </div>
+
+                            <div class="bk-sig-toggles">
+                                <label><input type="checkbox" id="bk-bn-safe-zone"/> Show Safe-Zone Guide (excluded from exports)</label>
+                            </div>
+
+                            <div class="bk-banner-stage">
+                                <canvas id="bk-banner-canvas" width="1200" height="630"/>
+                                <div class="bk-studio-meta" id="bk-bn-meta">1200 &#215; 630 px</div>
+                            </div>
+
+                            <div class="bk-sig-export-bar">
+                                <button type="button" class="bk-btn bk-btn-primary" id="bk-bn-dl-png">&#11015; Download Full-Res PNG</button>
+                                <button type="button" class="bk-btn bk-btn-emerald" id="bk-bn-dl-svg">&#11015; Download SVG</button>
+                                <button type="button" class="bk-btn bk-btn-secondary" id="bk-bn-reset">&#8634; Reset Preset</button>
+                            </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Business Card Dual-Canvas Studio Tab -->
+                    <section t-if="has_cards_tab" id="bk-panel-cards" t-attf-class="bk-panel #{'active' if default_tab == 'cards' else ''}" role="tabpanel">
+                        <div class="bk-section-head">
+                            <h2>&#128179; <t t-out="kit.cards_heading or 'Print &amp; Digital Business Card Studio'"/></h2>
+                            <p t-if="kit.cards_subtitle"><t t-out="kit.cards_subtitle"/></p>
+                        </div>
+
+                        <div class="bk-sig-presets" id="bk-card-presets">
+                            <t t-foreach="card_templates" t-as="ct">
+                                <t t-set="ct_logo" t-value="ct.logo_asset_id._portal_media_url(token=token or None) if ct.logo_asset_id else ''"/>
+                                <button type="button"
+                                        t-attf-class="bk-preset-pill #{'active' if ct_index == 0 else ''}"
+                                        t-att-data-id="ct.id"
+                                        t-att-data-format="ct.card_format or 'us_standard'"
+                                        t-att-data-layout="ct.layout_style or 'executive_split'"
+                                        t-att-data-front-theme="ct.front_theme or 'light'"
+                                        t-att-data-back-theme="ct.back_theme or 'brand'"
+                                        t-att-data-accent="ct.accent_color or secondary_hex or '#059669'"
+                                        t-att-data-logo="ct_logo"
+                                        t-att-data-name="ct.default_person_name or ''"
+                                        t-att-data-title="ct.default_job_title or ''"
+                                        t-att-data-company="ct.default_company_name or kit.company_id.name"
+                                        t-att-data-email="ct.default_email or default_company_email or ''"
+                                        t-att-data-phone="ct.default_phone or default_company_phone or ''"
+                                        t-att-data-web="ct.default_website or default_company_website or ''"
+                                        t-att-data-address="ct.default_address or default_company_address or ''"
+                                        t-att-data-tagline="ct.back_tagline or kit.tagline or ''"
+                                        t-att-data-qr-mode="ct.qr_target_mode or 'vcard'"
+                                        t-att-data-show-qr="'1' if ct.show_qr else '0'"
+                                        t-att-data-design-mode="ct.design_mode or 'builder'"
+                                        t-att-data-custom-front="ct._custom_media_url('front', token=token or None)"
+                                        t-att-data-custom-front-dl="ct._custom_media_url('front', token=token or None, download=True)"
+                                        t-att-data-custom-back="ct._custom_media_url('back', token=token or None)"
+                                        t-att-data-custom-back-dl="ct._custom_media_url('back', token=token or None, download=True)"
+                                        t-att-data-custom-pdf="ct._custom_media_url('pdf', token=token or None)"
+                                        t-att-data-custom-pdf-dl="ct._custom_media_url('pdf', token=token or None, download=True)"
+                                        t-att-data-custom-note="ct.custom_artwork_note or ''"
+                                        t-att-data-show-bleed="'1' if ct.show_bleed_marks else '0'">
+                                    <t t-if="ct.design_mode == 'custom_upload'"><span class="bk-preset-badge">&#9733; Print Artwork</span> </t><t t-out="ct.name"/>
+                                </button>
+                            </t>
+                        </div>
+
+                        <div class="bk-studio-panel">
+                            <div id="bk-card-custom-stage" class="bk-custom-artwork-stage" style="display:none;">
+                                <div class="bk-custom-card-grid">
+                                    <div class="bk-custom-card-frame" id="bk-bc-custom-front-wrap">
+                                        <span class="bk-card-side-label">Front Side — Official Print Artwork</span>
+                                        <img id="bk-bc-custom-front-img" src="" alt="Custom Business Card Front"/>
+                                    </div>
+                                    <div class="bk-custom-card-frame" id="bk-bc-custom-back-wrap">
+                                        <span class="bk-card-side-label">Back Side — Official Print Artwork</span>
+                                        <img id="bk-bc-custom-back-img" src="" alt="Custom Business Card Back"/>
+                                    </div>
+                                </div>
+                                <div class="bk-studio-meta" id="bk-bc-custom-meta"/>
+                                <div class="bk-sig-export-bar">
+                                    <a class="bk-btn bk-btn-primary" id="bk-bc-custom-dl-front" href="#">&#11015; Download Front Artwork</a>
+                                    <a class="bk-btn bk-btn-emerald" id="bk-bc-custom-dl-back" href="#">&#11015; Download Back Artwork</a>
+                                    <a class="bk-btn bk-btn-amber" id="bk-bc-custom-dl-pdf" href="#">&#128196; Download Print-Ready PDF</a>
+                                    <button type="button" class="bk-btn bk-btn-secondary" id="bk-bc-custom-print">&#128424; Print Sheet</button>
+                                    <button type="button" class="bk-btn bk-btn-purple" id="bk-bc-custom-vcard">&#128199; Download vCard (.vcf)</button>
+                                </div>
+                            </div>
+
+                            <div id="bk-card-builder-wrap">
+                            <div class="bk-sig-customizer">
+                                <label>Full Name<input type="text" id="bk-bc-name" t-att-value="card_templates[0].default_person_name or ''"/></label>
+                                <label>Job Title<input type="text" id="bk-bc-title" t-att-value="card_templates[0].default_job_title or ''"/></label>
+                                <label>Company<input type="text" id="bk-bc-company" t-att-value="card_templates[0].default_company_name or kit.company_id.name"/></label>
+                                <label>Email<input type="email" id="bk-bc-email" t-att-value="card_templates[0].default_email or default_company_email or ''"/></label>
+                                <label>Phone<input type="text" id="bk-bc-phone" t-att-value="card_templates[0].default_phone or default_company_phone or ''"/></label>
+                                <label>Website<input type="url" id="bk-bc-web" t-att-value="card_templates[0].default_website or default_company_website or ''"/></label>
+                                <label>Address<input type="text" id="bk-bc-address" t-att-value="card_templates[0].default_address or default_company_address or ''"/></label>
+                                <label>Back Tagline<input type="text" id="bk-bc-tagline" t-att-value="card_templates[0].back_tagline or kit.tagline or ''"/></label>
+                            </div>
+
+                            <div class="bk-sig-selectors">
+                                <label>Card Format (300 DPI)
+                                    <select id="bk-bc-format">
+                                        <option value="us_standard">US Standard (3.5" &#215; 2.0")</option>
+                                        <option value="eu_iso">EU / ISO (85 &#215; 55 mm)</option>
+                                        <option value="square">Square (2.5" &#215; 2.5")</option>
+                                    </select>
+                                </label>
+                                <label>Layout Style
+                                    <select id="bk-bc-layout">
+                                        <option value="executive_split">Executive Split</option>
+                                        <option value="minimal_modern">Minimal Modern</option>
+                                        <option value="bold_accent">Bold Accent</option>
+                                        <option value="clean_band">Clean Band</option>
+                                    </select>
+                                </label>
+                                <label>Front Theme
+                                    <select id="bk-bc-front-theme">
+                                        <option value="light">Light</option>
+                                        <option value="dark">Dark</option>
+                                        <option value="brand">Brand Color</option>
+                                    </select>
+                                </label>
+                                <label>Back Theme
+                                    <select id="bk-bc-back-theme">
+                                        <option value="dark">Dark</option>
+                                        <option value="light">Light</option>
+                                        <option value="brand">Brand Color</option>
+                                    </select>
+                                </label>
+                                <label>Accent Color<input type="color" id="bk-bc-accent" t-att-value="card_templates[0].accent_color or secondary_hex or '#059669'"/></label>
+                                <label>Logo Asset
+                                    <select id="bk-bc-logo">
+                                        <option value="">(Monogram Badge)</option>
+                                        <t t-foreach="logo_candidates" t-as="lc">
+                                            <t t-set="lc_url" t-value="lc._portal_media_url(token=token or None)"/>
+                                            <option t-att-value="lc_url" t-att-selected="'selected' if card_templates[0].logo_asset_id and card_templates[0].logo_asset_id.id == lc.id else None">
+                                                <t t-out="lc.name"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </label>
+                                <label>QR Target Mode
+                                    <select id="bk-bc-qr-mode">
+                                        <option value="vcard">Digital vCard (.vcf)</option>
+                                        <option value="website">Company Website</option>
+                                        <option value="brand_kit">Brand Kit Portal</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="bk-sig-toggles">
+                                <label><input type="checkbox" id="bk-bc-show-qr" checked="checked"/> Show Live QR Code</label>
+                                <label><input type="checkbox" id="bk-bc-show-bleed"/> Show Print Bleed &amp; Crop Marks</label>
+                            </div>
+
+                            <div class="bk-card-dual-stage">
+                                <div class="bk-card-side">
+                                    <span class="bk-card-side-label">Front Side (300 DPI)</span>
+                                    <canvas id="bk-card-front-canvas" width="1050" height="600"/>
+                                </div>
+                                <div class="bk-card-side">
+                                    <span class="bk-card-side-label">Back Side (300 DPI)</span>
+                                    <canvas id="bk-card-back-canvas" width="1050" height="600"/>
+                                </div>
+                            </div>
+                            <div class="bk-studio-meta" id="bk-bc-meta">3.5" &#215; 2.0" (1050&#215;600 px @ 300 DPI)</div>
+
+                            <div class="bk-sig-export-bar">
+                                <button type="button" class="bk-btn bk-btn-primary" id="bk-bc-dl-front">&#11015; Front 300-DPI PNG</button>
+                                <button type="button" class="bk-btn bk-btn-emerald" id="bk-bc-dl-back">&#11015; Back 300-DPI PNG</button>
+                                <button type="button" class="bk-btn bk-btn-amber" id="bk-bc-print">&#128424; Print Sheet (PDF)</button>
+                                <button type="button" class="bk-btn bk-btn-purple" id="bk-bc-dl-vcard">&#128199; Download vCard (.vcf)</button>
+                            </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Letterheads & Docs Studio Tab -->
+                    <section t-if="has_letterheads_tab" id="bk-panel-letterheads" t-attf-class="bk-panel #{'active' if default_tab == 'letterheads' else ''}" role="tabpanel">
+                        <div class="bk-section-head">
+                            <h2>&#128196; <t t-out="kit.letterheads_heading or 'Official Letterheads, Memos &amp; Stationery'"/></h2>
+                            <p t-if="kit.letterheads_subtitle"><t t-out="kit.letterheads_subtitle"/></p>
+                        </div>
+
+                        <div class="bk-sig-presets" id="bk-lh-presets">
+                            <t t-foreach="letterheads" t-as="lh">
+                                <t t-set="lh_logo" t-value="lh.logo_asset_id._portal_media_url(token=token or None) if lh.logo_asset_id else ''"/>
+                                <button type="button"
+                                        t-attf-class="bk-preset-pill #{'active' if lh_index == 0 else ''}"
+                                        t-att-data-id="lh.id"
+                                        t-att-data-company="lh.company_display_name or kit.company_id.name"
+                                        t-att-data-tagline="lh.header_tagline or kit.tagline or ''"
+                                        t-att-data-address="lh.address_line or default_company_address or ''"
+                                        t-att-data-phone="lh.phone or default_company_phone or ''"
+                                        t-att-data-email="lh.email or default_company_email or ''"
+                                        t-att-data-web="lh.website_url or default_company_website or ''"
+                                        t-att-data-subject="lh.default_subject or ''"
+                                        t-att-data-body="lh.default_body or ''"
+                                        t-att-data-footer="lh.legal_footer or kit.footer_attribution or kit.company_id.name"
+                                        t-att-data-paper="lh.paper_size or 'letter'"
+                                        t-att-data-layout="lh.layout_style or 'classic_top_bar'"
+                                        t-att-data-accent="lh.accent_color or secondary_hex or '#059669'"
+                                        t-att-data-logo="lh_logo"
+                                        t-att-data-design-mode="lh.design_mode or 'builder'"
+                                        t-att-data-custom-file="lh._custom_media_url(token=token or None)"
+                                        t-att-data-custom-file-dl="lh._custom_media_url(token=token or None, download=True)"
+                                        t-att-data-custom-filename="lh.custom_filename or ''"
+                                        t-att-data-watermark="'1' if lh.show_watermark else '0'">
+                                    <t t-if="lh.design_mode == 'custom_upload'"><span class="bk-preset-badge">&#9733; Custom File</span> </t><t t-out="lh.name"/>
+                                </button>
+                            </t>
+                        </div>
+
+                        <div class="bk-studio-panel">
+                            <div id="bk-lh-custom-stage" class="bk-custom-artwork-stage" style="display:none;">
+                                <div class="bk-custom-lh-frame" id="bk-lh-custom-preview"/>
+                                <div class="bk-studio-meta" id="bk-lh-custom-meta"/>
+                                <div class="bk-sig-export-bar">
+                                    <a class="bk-btn bk-btn-primary" id="bk-lh-custom-dl" href="#">&#11015; Download Original File</a>
+                                </div>
+                            </div>
+
+                            <div id="bk-lh-builder-wrap">
+                            <div class="bk-sig-customizer">
+                                <label>Company Display Name<input type="text" id="bk-lh-company" t-att-value="letterheads[0].company_display_name or kit.company_id.name"/></label>
+                                <label>Tagline<input type="text" id="bk-lh-tagline" t-att-value="letterheads[0].header_tagline or kit.tagline or ''"/></label>
+                                <label>Address<input type="text" id="bk-lh-address" t-att-value="letterheads[0].address_line or default_company_address or ''"/></label>
+                                <label>Phone<input type="text" id="bk-lh-phone" t-att-value="letterheads[0].phone or default_company_phone or ''"/></label>
+                                <label>Email<input type="email" id="bk-lh-email" t-att-value="letterheads[0].email or default_company_email or ''"/></label>
+                                <label>Website<input type="url" id="bk-lh-web" t-att-value="letterheads[0].website_url or default_company_website or ''"/></label>
+                                <label>Date<input type="text" id="bk-lh-date" placeholder="e.g. January 15, 2027"/></label>
+                                <label>Recipient<input type="text" id="bk-lh-recipient" t-att-value="letterheads[0].default_recipient or 'Valued Partner'"/></label>
+                                <label class="bk-studio-span-2">Subject<input type="text" id="bk-lh-subject" t-att-value="letterheads[0].default_subject or ''"/></label>
+                                <label class="bk-studio-span-2">Document Body<textarea id="bk-lh-body" rows="5"><t t-out="letterheads[0].default_body or ''"/></textarea></label>
+                                <label class="bk-studio-span-2">Legal Footer<input type="text" id="bk-lh-footer" t-att-value="letterheads[0].legal_footer or kit.footer_attribution or kit.company_id.name"/></label>
+                            </div>
+
+                            <div class="bk-sig-selectors">
+                                <label>Paper Size
+                                    <select id="bk-lh-paper">
+                                        <option value="letter">US Letter (8.5 &#215; 11 in)</option>
+                                        <option value="a4">A4 (210 &#215; 297 mm)</option>
+                                    </select>
+                                </label>
+                                <label>Layout Style
+                                    <select id="bk-lh-layout">
+                                        <option value="classic_top_bar">Classic Top Bar</option>
+                                        <option value="left_accent_stripe">Left Accent Stripe</option>
+                                        <option value="executive_split_header">Executive Split Header</option>
+                                        <option value="minimal_serif">Minimal Serif</option>
+                                    </select>
+                                </label>
+                                <label>Accent Color<input type="color" id="bk-lh-accent" t-att-value="letterheads[0].accent_color or secondary_hex or '#059669'"/></label>
+                                <label>Logo Asset
+                                    <select id="bk-lh-logo">
+                                        <option value="">(Monogram Badge)</option>
+                                        <t t-foreach="logo_candidates" t-as="lc">
+                                            <t t-set="lc_url" t-value="lc._portal_media_url(token=token or None)"/>
+                                            <option t-att-value="lc_url" t-att-selected="'selected' if letterheads[0].logo_asset_id and letterheads[0].logo_asset_id.id == lc.id else None">
+                                                <t t-out="lc.name"/>
+                                            </option>
+                                        </t>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="bk-sig-toggles">
+                                <label><input type="checkbox" id="bk-lh-watermark"/> Show Subtle Diagonal Watermark</label>
+                            </div>
+
+                            <div class="bk-lh-stage">
+                                <div id="bk-lh-preview" class="bk-lh-paper paper-letter"/>
+                            </div>
+
+                            <div class="bk-sig-export-bar">
+                                <button type="button" class="bk-btn bk-btn-primary" id="bk-lh-print">&#128424; Print / Save PDF</button>
+                                <button type="button" class="bk-btn bk-btn-emerald" id="bk-lh-dl-doc">&#128196; Download Word (.doc)</button>
+                                <button type="button" class="bk-btn bk-btn-amber" id="bk-lh-dl-html">&#128190; Download .html</button>
+                                <a class="bk-btn bk-btn-secondary" id="bk-lh-dl-saved" t-attf-href="/brand-kit/letterhead/#{letterheads[0].id}/download?fmt=doc#{'&amp;token=' + token if token else ''}">&#8681; Saved Template (.doc)</a>
+                            </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Dynamic Executive Email Signature Studio Tab -->
+                    <section t-if="has_signatures_tab" id="bk-panel-signatures" t-attf-class="bk-panel #{'active' if default_tab == 'signatures' else ''}" role="tabpanel">
+                        <div class="bk-section-head">
+                            <h2>&#9993;&#65039; <t t-out="kit.signature_heading or 'Executive Email Signature Studio'"/></h2>
+                            <p t-if="kit.signature_subtitle"><t t-out="kit.signature_subtitle"/></p>
+                        </div>
+
+                        <div class="bk-compat-note" t-if="kit.sig_show_compat_note and kit.sig_compat_note">
+                            <strong>Compatibility Note:</strong> <t t-out="kit.sig_compat_note"/>
+                        </div>
+
+                        <!-- Persona / Preset Switcher Pills -->
+                        <div class="bk-sig-presets" id="bk-sig-presets">
+                            <t t-foreach="signatures" t-as="sig">
+                                <t t-set="sig_img" t-value="sig.asset_id._portal_media_url(token=token or None) if sig.asset_id else ''"/>
+                                <t t-set="sig_av" t-value="sig._resolve_asset_abs(sig.avatar_asset_id, sig.avatar_url, token=token or None)"/>
+                                <t t-set="sig_bd" t-value="sig._resolve_asset_abs(sig.badge_asset_id, sig.badge_url, token=token or None)"/>
+                                <button type="button"
+                                        t-attf-class="bk-preset-pill #{'active' if sig_index == 0 else ''}"
+                                        t-att-data-sig-id="sig.id"
+                                        t-att-data-name="sig.default_person_name or ''"
+                                        t-att-data-title="sig.default_job_title or ''"
+                                        t-att-data-company="sig.default_company_name or kit.company_id.name"
+                                        t-att-data-email="sig.default_email or ''"
+                                        t-att-data-phone="sig.default_phone or ''"
+                                        t-att-data-web="sig.default_website_url or ''"
+                                        t-att-data-accent="sig.accent_color or '#10b981'"
+                                        t-att-data-theme="sig.theme"
+                                        t-att-data-layout="sig.layout_style or 'classic_split'"
+                                        t-att-data-logo="sig_img"
+                                        t-att-data-avatar="sig_av"
+                                        t-att-data-badge="sig_bd"
+                                        t-att-data-badge-verify="sig.badge_verify_url or ''"
+                                        t-att-data-badge-title="sig.badge_title or 'Verified'"
+                                        t-att-data-links="sig.links_csv or ''"
+                                        t-att-data-socials="sig.social_links_csv or ''"
+                                        t-att-data-ctas="sig.cta_links_csv or ''"
+                                        t-att-data-vision-label="sig.vision_label or 'Mission'"
+                                        t-att-data-vision-text="sig.vision_text or ''"
+                                        t-att-data-legal="sig.legal_notice or ''"
+                                        t-att-data-utm="sig.utm_campaign or ''"
+                                        t-att-data-show-avatar="'1' if sig.show_avatar else '0'"
+                                        t-att-data-show-logo="'1' if sig.show_logo else '0'"
+                                        t-att-data-show-badge="'1' if sig.show_badge else '0'"
+                                        t-att-data-show-phone="'1' if sig.show_phone else '0'"
+                                        t-att-data-show-socials="'1' if sig.show_socials else '0'"
+                                        t-att-data-show-vcard="'1' if (sig.show_vcard and kit.sig_allow_vcard) else '0'"
+                                        t-att-data-show-ctas="'1' if sig.show_ctas else '0'"
+                                        t-att-data-show-vision="'1' if sig.show_vision else '0'"
+                                        t-att-data-show-legal="'1' if sig.show_legal else '0'"
+                                        t-att-data-enable-utm="'1' if sig.enable_utm else '0'">
+                                    <t t-out="sig.name"/>
+                                </button>
+                            </t>
+                        </div>
+
+                        <!-- Studio Panel (Preview-First Layout) -->
+                        <div class="bk-studio-panel">
+                            <div class="bk-preview-stage-head">
+                                <span class="bk-stage-eyebrow">Live Inbox Preview</span>
+                                <span class="bk-stage-hint">MSO-safe tables &#8226; Outlook, Gmail &amp; Apple Mail ready</span>
+                            </div>
+
+                            <div class="bk-sig-canvas light" id="bk-sig-live-canvas">
+                                <t t-out="signatures[0].preview_html"/>
+                            </div>
+
+                            <div class="bk-sig-export-bar" t-if="kit.sig_allow_rich_copy or kit.sig_allow_html_copy or kit.sig_allow_html_download or kit.sig_allow_embed_code or kit.sig_allow_standalone_link">
+                                <button t-if="kit.sig_allow_rich_copy" type="button" class="bk-btn bk-btn-primary" id="bk-exp-rich">&#128203; Copy Visual (Rich Text)</button>
+                                <button t-if="kit.sig_allow_html_copy" type="button" class="bk-btn bk-btn-tool" id="bk-exp-html">&lt;/&gt; Copy HTML</button>
+                                <button t-if="kit.sig_allow_html_download" type="button" class="bk-btn bk-btn-tool" id="bk-exp-download">&#8681; Download .html</button>
+                                <button t-if="kit.sig_allow_embed_code" type="button" class="bk-btn bk-btn-tool" id="bk-exp-embed">Embed Code</button>
+                                <button t-if="kit.sig_allow_standalone_link" type="button" class="bk-btn bk-btn-tool" id="bk-exp-link">Share Link</button>
+                            </div>
+
+                            <t t-if="kit.sig_allow_custom_edit">
+                                <div class="bk-studio-divider"/>
+                                <div class="bk-sig-customizer">
+                                    <label>Full Name<input type="text" id="bk-sig-name" t-att-value="signatures[0].default_person_name or ''"/></label>
+                                    <label>Job Title<input type="text" id="bk-sig-title" t-att-value="signatures[0].default_job_title or ''"/></label>
+                                    <label>Company<input type="text" id="bk-sig-company" t-att-value="signatures[0].default_company_name or kit.company_id.name"/></label>
+                                    <label>Work Email<input type="email" id="bk-sig-email" t-att-value="signatures[0].default_email or ''"/></label>
+                                    <label>Phone<input type="text" id="bk-sig-phone" t-att-value="signatures[0].default_phone or ''"/></label>
+                                    <label>Website<input type="url" id="bk-sig-web" t-att-value="signatures[0].default_website_url or ''"/></label>
+                                </div>
+
+                                <div class="bk-sig-selectors">
+                                    <label>Logo / Animated GIF
+                                        <select id="bk-sig-logo-select">
+                                            <option value="">(None / Hidden)</option>
+                                            <t t-foreach="logo_candidates" t-as="lc">
+                                                <t t-set="lc_url" t-value="lc._portal_media_url(token=token or None)"/>
+                                                <option t-att-value="lc_url" t-att-selected="'selected' if signatures[0].asset_id and signatures[0].asset_id.id == lc.id else None">
+                                                    <t t-out="lc.name"/> (<t t-out="lc.media_type.upper()"/>)
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </label>
+                                    <label>Layout Style
+                                        <select id="bk-sig-layout-select">
+                                            <option value="classic_split">Classic Split-Column (MSO Safe)</option>
+                                            <option value="modern_card">Modern Rounded Card</option>
+                                            <option value="compact_bar">Compact Horizontal Bar</option>
+                                            <option value="minimal_clean">Minimalist Text-First</option>
+                                        </select>
+                                    </label>
+                                    <label>Preview Theme
+                                        <select id="bk-sig-theme-select">
+                                            <option value="light">Light Inbox Canvas</option>
+                                            <option value="dark">Dark Inbox Canvas</option>
+                                        </select>
+                                    </label>
+                                </div>
+
+                                <div class="bk-sig-toggles">
+                                    <label><input type="checkbox" id="bk-tog-avatar" checked="checked"/> Profile Photo</label>
+                                    <label><input type="checkbox" id="bk-tog-logo" checked="checked"/> Brand / Animated Logo</label>
+                                    <label><input type="checkbox" id="bk-tog-badge" checked="checked"/> Trust Badge</label>
+                                    <label><input type="checkbox" id="bk-tog-phone" checked="checked"/> Phone</label>
+                                    <label><input type="checkbox" id="bk-tog-socials" checked="checked"/> Social Badges</label>
+                                    <label t-if="kit.sig_allow_vcard"><input type="checkbox" id="bk-tog-vcard" checked="checked"/> Save Contact (.vcf)</label>
+                                    <label><input type="checkbox" id="bk-tog-ctas" checked="checked"/> Action CTAs</label>
+                                    <label><input type="checkbox" id="bk-tog-vision" checked="checked"/> Vision / Mission</label>
+                                    <label><input type="checkbox" id="bk-tog-legal" checked="checked"/> Legal Notice</label>
+                                    <label><input type="checkbox" id="bk-tog-utm" checked="checked"/> UTM Tracking</label>
+                                </div>
+                            </t>
+
+                            <div class="bk-raw-assets" t-if="kit.sig_show_raw_assets and (logo_candidates or signatures)">
+                                <span class="bk-raw-label">Raw Identity Assets:</span>
+                                <a t-if="kit.sig_allow_vcard" class="bk-chip-link" id="bk-dl-vcard" t-attf-href="/brand-kit/signature/#{signatures[0].id}/vcard.vcf">&#128199; Download vCard (.vcf)</a>
+                                <t t-foreach="logo_candidates" t-as="lc">
+                                    <a class="bk-chip-link" t-att-href="lc._portal_download_url(token=token or None)">&#11015; <t t-out="lc.name"/></a>
+                                </t>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Request Format Modal -->
+                    <div t-if="req_enabled" id="bk-req-modal" class="bk-modal" hidden="hidden" role="dialog" aria-modal="true" aria-labelledby="bk-req-title">
+                        <div class="bk-modal-card">
+                            <button type="button" class="bk-modal-close" id="bk-close-request" aria-label="Close">&#215;</button>
+                            <h3 id="bk-req-title"><t t-out="kit.request_modal_title or 'Request a Custom Format or Asset'"/></h3>
+                            <p class="bk-card-desc"><t t-out="kit.request_modal_subtitle or 'Need a vector EPS, print-ready CMYK file, or co-branded graphic? Send us a quick note.'"/></p>
+                            <form id="bk-req-form">
+                                <input type="text" name="website_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" aria-hidden="true"/>
+                                <input type="text" name="name" placeholder="Your Name *" required="required"/>
+                                <input type="email" name="email" placeholder="Work Email *" required="required"/>
+                                <input type="text" name="company" placeholder="Company / Publication"/>
+                                <input type="text" name="asset_needed" placeholder="What asset or format do you need? *" required="required"/>
+                                <textarea name="notes" rows="3" placeholder="Dimensions, deadline, or extra context..."/>
+                                <button type="submit" class="bk-btn bk-btn-primary">Submit Request</button>
+                                <span id="bk-req-status" class="ms-2 small"/>
+                            </form>
+                        </div>
+                    </div>
+
+                    <footer class="bk-footer" t-if="show_attr or kit.footer_attribution">
+                        <div t-if="kit.footer_attribution"><t t-out="kit.footer_attribution"/></div>
+                        <div t-else="">Powered by <strong><t t-out="kit.company_id.name"/></strong></div>
+                        <div t-if="show_attr">Open-Source Brand Kit &amp; Media Hub (LGPL-3)</div>
+                    </footer>
+                </main>
+                <div id="bk-toast" class="bk-toast" role="status" aria-live="polite"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- Standalone Printable Brand Guidelines Book -->
+    <template id="brand_kit_brand_book" name="Printable Brand Guidelines Book">
+        <t t-call="website.layout">
+            <t t-set="additional_title" t-value="(kit.name or 'Brand Kit') + ' — Brand Book'"/>
+            <div class="bk-brand-book">
+                <t t-foreach="font_imports" t-as="fi">
+                    <link rel="stylesheet" t-att-href="fi"/>
+                </t>
+                <div class="bk-bb-toolbar bk-bb-no-print">
+                    <div>
+                        <strong><t t-out="kit.name"/></strong> &#8226; Print-Ready Brand Guidelines Book
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">&#128424; Print / Save as PDF</button>
+                        <a t-attf-href="/brand-kit/#{kit.slug}#{token_q}" class="btn btn-outline-secondary btn-sm">&#8592; Back to Brand Kit</a>
+                    </div>
+                </div>
+
+                <!-- Cover Page -->
+                <section class="bk-bb-cover" t-attf-style="background: linear-gradient(135deg, #{primary_hex or '#0f172a'} 0%, #{secondary_hex or '#059669'} 100%);">
+                    <div style="font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;opacity:0.88;">
+                        <t t-out="kit.company_id.name"/> &#8226; Official Brand Guidelines
+                    </div>
+                    <h1><t t-out="kit.name"/></h1>
+                    <p t-if="kit.tagline"><t t-out="kit.tagline"/></p>
+                    <p t-if="kit.description" style="margin-top:14px;font-size:14px;opacity:0.85;"><t t-out="kit.description"/></p>
+                </section>
+
+                <!-- Color Palette -->
+                <section class="bk-bb-section" t-if="colors">
+                    <h2>01. Official Color Palette</h2>
+                    <table class="bk-bb-table">
+                        <thead>
+                            <tr>
+                                <th>Swatch</th>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>HEX</th>
+                                <th>RGB</th>
+                                <th>CMYK</th>
+                                <th>Pantone</th>
+                                <th>WCAG (W / B)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="colors" t-as="col">
+                                <tr>
+                                    <td><div class="bk-bb-swatch-cell" t-attf-style="background:#{col.hex_code};"/></td>
+                                    <td><strong><t t-out="col.name"/></strong></td>
+                                    <td><t t-out="col.role"/></td>
+                                    <td><code><t t-out="col.hex_code"/></code></td>
+                                    <td><code><t t-out="col.rgb_value"/></code></td>
+                                    <td><code><t t-out="col.cmyk_value or '—'"/></code></td>
+                                    <td><t t-out="col.pantone_code or '—'"/></td>
+                                    <td><t t-out="col.contrast_white"/>:1 / <t t-out="col.contrast_black"/>:1</td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Typography -->
+                <section class="bk-bb-section" t-if="fonts">
+                    <h2>02. Typography System</h2>
+                    <t t-foreach="fonts" t-as="fn">
+                        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+                            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">
+                                <t t-out="fn.role"/> &#8226; <t t-out="fn.name"/> <t t-if="fn.weights"> (Weights: <t t-out="fn.weights"/>)</t>
+                            </div>
+                            <div t-attf-style="font-family:#{fn.font_family_css};font-size:20px;margin:4px 0;"><t t-out="fn.specimen_text"/></div>
+                            <div style="font-size:11.5px;color:#475569;"><code><t t-out="fn.font_family_css"/></code></div>
+                            <div t-if="fn.usage_notes" style="font-size:12px;color:#334155;margin-top:4px;"><t t-out="fn.usage_notes"/></div>
+                        </div>
+                    </t>
+                </section>
+
+                <!-- Brand Do's & Don'ts -->
+                <section class="bk-bb-section" t-if="do_rules or dont_rules">
+                    <h2>03. Brand Do's &amp; Don'ts</h2>
+                    <div class="bk-bb-rule-grid">
+                        <div>
+                            <t t-foreach="do_rules" t-as="rule">
+                                <div class="bk-bb-rule do">
+                                    <div style="font-size:10.5px;font-weight:800;color:#047857;text-transform:uppercase;">&#10003; DO &#8226; <t t-out="rule.category"/></div>
+                                    <strong><t t-out="rule.title"/></strong>
+                                    <div t-if="rule.description" style="color:#334155;margin-top:2px;"><t t-out="rule.description"/></div>
+                                </div>
+                            </t>
+                        </div>
+                        <div>
+                            <t t-foreach="dont_rules" t-as="rule">
+                                <div class="bk-bb-rule dont">
+                                    <div style="font-size:10.5px;font-weight:800;color:#b91c1c;text-transform:uppercase;">&#10005; DON'T &#8226; <t t-out="rule.category"/></div>
+                                    <strong><t t-out="rule.title"/></strong>
+                                    <div t-if="rule.description" style="color:#334155;margin-top:2px;"><t t-out="rule.description"/></div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Approved Copy -->
+                <section class="bk-bb-section" t-if="copies">
+                    <h2>04. Approved Brand Copy</h2>
+                    <t t-foreach="copies" t-as="cp">
+                        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+                            <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;"><t t-out="cp.copy_type"/></div>
+                            <div style="font-size:15px;font-weight:700;margin:2px 0 6px;"><t t-out="cp.title"/></div>
+                            <pre style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:12.5px;color:#1e293b;"><t t-out="cp.content"/></pre>
+                        </div>
+                    </t>
+                </section>
+
+                <footer style="border-top:1px solid #cbd5e1;padding-top:12px;margin-top:24px;font-size:11px;color:#64748b;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                    <span><t t-out="kit.footer_attribution or kit.company_id.name"/></span>
+                    <span>Official Brand Guidelines &#8226; <t t-out="kit.name"/></span>
+                </footer>
+            </div>
+        </t>
+    </template>
+
+    <template id="brand_kit_signature_standalone" name="Standalone Email Signature">
+        <t t-call="website.layout">
+            <div class="container py-5" style="min-height: 60vh;">
+                <div class="text-center mb-4">
+                    <h1 class="h3"><t t-out="sig.name"/></h1>
+                    <p class="text-muted"><t t-out="kit.company_id.name"/> &#8226; Outlook &amp; Gmail Compatible Email Signature</p>
+                </div>
+                <div class="card shadow-sm mx-auto p-4 d-flex align-items-center justify-content-center" style="max-width: 680px; border-radius: 14px; background: #ffffff;">
+                    <t t-out="rendered_sig"/>
+                </div>
+                <div class="text-center mt-4">
+                    <a t-attf-href="/brand-kit/signature/#{sig.id}/vcard.vcf" class="btn btn-primary me-2">Download vCard (.vcf)</a>
+                    <a t-attf-href="/brand-kit/#{kit.slug}#signatures" class="btn btn-outline-secondary">Customize in Studio</a>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Website Builder Drag-and-Drop Snippet -->
+    <template id="s_brand_kit_spotlight" name="Brand Kit Spotlight">
+        <section class="s_brand_kit_spotlight py-5" style="background: linear-gradient(135deg, #041310 0%, #07261f 100%); color: #f8fafc;">
+            <div class="container text-center">
+                <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4);">OFFICIAL MEDIA &amp; PRESS KIT</span>
+                <h2 class="mb-2" style="color: #ffffff;">Access Our Official Brand Kit</h2>
+                <p class="mb-4 mx-auto" style="color: #cbd5e1; max-width: 620px;">Download approved logos, video intros/outros, audio greetings, HEX color swatches, typography rules, and ready-to-use HTML email signatures.</p>
+                <a href="/brand-kit" class="btn btn-lg" style="background: #10b981; color: #031510; font-weight: 700; border-radius: 999px; padding: 12px 28px;">Open Brand Kit &#8594;</a>
+            </div>
+        </section>
+    </template>
+
+    <template id="snippets_brand_kit" inherit_id="website.snippets" name="Brand Kit Snippets">
+        <xpath expr="//snippets[@id='snippet_groups']" position="inside">
+            <t snippet-group="brand_kit" t-snippet="odoo_brand_kit_media_hub_coquicloud.s_brand_kit_spotlight" string="Brand Kit Spotlight" t-thumbnail="/odoo_brand_kit_media_hub_coquicloud/static/description/icon_tile.png"/>
+        </xpath>
+    </template>
+</odoo>

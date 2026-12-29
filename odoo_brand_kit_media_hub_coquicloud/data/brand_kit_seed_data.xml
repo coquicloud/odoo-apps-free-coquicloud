@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cat_video_endings" model="brand.kit.category">
+        <field name="name">Video Endings</field>
+        <field name="code">endings</field>
+        <field name="icon_emoji">🎬</field>
+        <field name="sequence">10</field>
+        <field name="description">Full-HD outro cards and branded video endings.</field>
+    </record>
+    <record id="cat_video_intros" model="brand.kit.category">
+        <field name="name">Video Intros</field>
+        <field name="code">intros</field>
+        <field name="icon_emoji">⚡</field>
+        <field name="sequence">20</field>
+        <field name="description">Opening stings and bumpers for demos and walkthroughs.</field>
+    </record>
+    <record id="cat_voicemails" model="brand.kit.category">
+        <field name="name">Voicemails &amp; Hold Music</field>
+        <field name="code">voicemails</field>
+        <field name="icon_emoji">📞</field>
+        <field name="sequence">30</field>
+        <field name="description">Studio greetings and looping hold music for VoIP and phone lines.</field>
+    </record>
+    <record id="cat_signatures" model="brand.kit.category">
+        <field name="name">Signature Media</field>
+        <field name="code">sig-media</field>
+        <field name="icon_emoji">✉️</field>
+        <field name="sequence">40</field>
+        <field name="description">Animated GIFs and banners used inside email signatures.</field>
+    </record>
+    <record id="cat_logos" model="brand.kit.category">
+        <field name="name">Logos &amp; Badges</field>
+        <field name="code">logos</field>
+        <field name="icon_emoji">🛡️</field>
+        <field name="sequence">50</field>
+        <field name="description">Primary logos, transparent overlays, favicons, and watermarks.</field>
+    </record>
+    <record id="cat_web_loops" model="brand.kit.category">
+        <field name="name">Web Loops &amp; Motion</field>
+        <field name="code">loops</field>
+        <field name="icon_emoji">🌐</field>
+        <field name="sequence">60</field>
+        <field name="description">Lightweight WebP loops, hero backgrounds, and social animations.</field>
+    </record>
+    <record id="cat_social" model="brand.kit.category">
+        <field name="name">Social Kits</field>
+        <field name="code">social</field>
+        <field name="icon_emoji">📱</field>
+        <field name="sequence">70</field>
+        <field name="description">Open Graph thumbnails, profile covers, and social post templates.</field>
+    </record>
+    <record id="cat_press" model="brand.kit.category">
+        <field name="name">Press &amp; Pitch Decks</field>
+        <field name="code">press</field>
+        <field name="icon_emoji">📄</field>
+        <field name="sequence">80</field>
+        <field name="description">One-pagers, pitch PDFs, photography, and media kits.</field>
+    </record>
+    <record id="cat_banners" model="brand.kit.category">
+        <field name="name">Social &amp; Web Banners</field>
+        <field name="code">banners</field>
+        <field name="icon_emoji">🖼️</field>
+        <field name="sequence">90</field>
+        <field name="description">Platform cover banners, Open Graph cards, and newsletter headers.</field>
+    </record>
+    <record id="cat_business_cards" model="brand.kit.category">
+        <field name="name">Business Cards &amp; Stationery</field>
+        <field name="code">business-cards</field>
+        <field name="icon_emoji">💳</field>
+        <field name="sequence">100</field>
+        <field name="description">Print-ready business card templates, QR vCards, and stationery suites.</field>
+    </record>
+    <record id="cat_letterheads" model="brand.kit.category">
+        <field name="name">Letterheads &amp; Documents</field>
+        <field name="code">letterheads</field>
+        <field name="icon_emoji">📝</field>
+        <field name="sequence">110</field>
+        <field name="description">Official letterheads, executive memos, proposal covers, and press releases.</field>
+    </record>
+</odoo>

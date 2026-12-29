@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_brand_kit_settings" model="ir.actions.act_window">
+        <field name="name">Brand Kit Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'website', 'bin_size': False}</field>
+    </record>
+
+    <!-- Mandatory 4-Submenu Configuration Tab -->
+    <menuitem id="menu_brand_kit_config" name="Configuration" parent="menu_brand_kit_root" sequence="90"/>
+    <menuitem id="menu_brand_kit_settings" name="Settings" parent="menu_brand_kit_config" action="action_brand_kit_settings" sequence="10"/>
+    <menuitem id="menu_brand_kit_about" name="About" parent="menu_brand_kit_config" action="action_brand_kit_info_about" sequence="20"/>
+    <menuitem id="menu_brand_kit_support" name="Support" parent="menu_brand_kit_config" action="action_brand_kit_info_support" sequence="30"/>
+    <menuitem id="menu_brand_kit_next" name="What's Next?" parent="menu_brand_kit_config" action="action_brand_kit_info_next" sequence="40"/>
+
+    <record id="res_config_settings_view_form_brand_kit" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.brand.kit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='website_settings']" position="after">
+                <block title="Brand Kit &amp; Media Hub (Open Source)" id="brand_kit_settings_block">
+                    <setting id="brand_kit_visibility_setting" string="Web Display &amp; Access Control" help="Master toggle controlling whether /brand-kit is publicly reachable or strictly internal.">
+                        <div class="content-group mt-2">
+                            <div class="mb-1"><field name="brand_kit_public_enabled" class="me-2"/><label for="brand_kit_public_enabled"/></div>
+                            <div class="mb-1"><field name="brand_kit_require_login" class="me-2"/><label for="brand_kit_require_login"/></div>
+                            <div class="row mb-1"><label for="brand_kit_default_kit_id" class="col-lg-5 o_light_label"/><field name="brand_kit_default_kit_id" class="col-lg-7"/></div>
+                            <div class="row"><label for="brand_kit_default_theme" class="col-lg-5 o_light_label"/><field name="brand_kit_default_theme" class="col-lg-7"/></div>
+                        </div>
+                    </setting>
+                    <setting id="brand_kit_features_setting" string="Distribution, API &amp; Analytics" help="Enable 1-click Press Kit ZIP bundles, JSON manifest feeds, privacy-safe tracking, and asset requests.">
+                        <div class="content-group mt-2">
+                            <div class="mb-1"><field name="brand_kit_allow_zip_bundle" class="me-2"/><label for="brand_kit_allow_zip_bundle"/></div>
+                            <div class="mb-1"><field name="brand_kit_allow_json_api" class="me-2"/><label for="brand_kit_allow_json_api"/></div>
+                            <div class="mb-1"><field name="brand_kit_enable_analytics" class="me-2"/><label for="brand_kit_enable_analytics"/></div>
+                            <div class="mb-1"><field name="brand_kit_allow_asset_requests" class="me-2"/><label for="brand_kit_allow_asset_requests"/></div>
+                            <div class="mb-1"><field name="brand_kit_create_crm_lead" class="me-2"/><label for="brand_kit_create_crm_lead"/></div>
+                            <div class="row mt-2"><label for="brand_kit_zip_max_mb" class="col-lg-6 o_light_label"/><field name="brand_kit_zip_max_mb" class="col-lg-6"/></div>
+                        </div>
+                    </setting>
+                    <setting id="brand_kit_links_setting" string="Support &amp; Attribution" help="Configure helpdesk URL, technical blog URL, and optional footer credit.">
+                        <div class="content-group mt-2">
+                            <div class="row mb-1"><label for="brand_kit_support_url" class="col-lg-4 o_light_label"/><field name="brand_kit_support_url" class="col-lg-8"/></div>
+                            <div class="row mb-1"><label for="brand_kit_blog_url" class="col-lg-4 o_light_label"/><field name="brand_kit_blog_url" class="col-lg-8"/></div>
+                            <div class="mb-1"><field name="brand_kit_show_attribution" class="me-2"/><label for="brand_kit_show_attribution"/></div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
