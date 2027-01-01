@@ -1,5 +1,11 @@
 # Changelog
 
+## [19.0.3.2.0] — 2026-12-29
+
+- Verified multi-version support for Odoo 17.0, 18.0, 19.0, and 20.0 (Community & Enterprise).
+- Refreshed light commercial documentation (`static/description/index.html`, `README.md`, `doc/index.rst`) with full AST menu, button, settings, and route coverage.
+- Standardized **Coqui Cloud Dev Co.** vendor metadata with evergreen license badges (zero baked-in prices).
+
 ## [20.0.3.2.0] — 2026-12-29
 
 - Added **Custom Uploaded Artwork Mode** (`design_mode`: `Interactive Builder` vs `Custom Uploaded Artwork`) across **Business Cards** (front PNG/JPG/WebP, back PNG/JPG/WebP, optional print-ready PDF + specs note + custom 4-up print sheet + `.vcf` vCard), **Social Banners** (full-res uploaded artwork), and **Letterheads & Docs** (custom PDF/DOCX/image upload with inline PDF/image preview).
