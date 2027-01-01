@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_chub_brand_kit_media_hub_form" model="ir.ui.view">
+        <field name="name">coqui.hub.brand_kit_media_hub.form</field>
+        <field name="model">coqui.hub.brand_kit_media_hub</field>
+        <field name="arch" type="xml">
+            <form string="Brand Kit &amp; Media Hub">
+                <field name="tab" invisible="1"/>
+                <sheet>
+                    <div class="oe_title mb-3">
+                        <span class="text-muted text-uppercase small fw-bold">Coqui Cloud Dev Co. — Module Hub</span>
+                        <h2 class="mb-0"><field name="module_title" readonly="1"/></h2>
+                    </div>
+                    <div invisible="tab != 'about'" class="w-100">
+                        <separator string="Live Module Metadata &amp; Version"/>
+                        <group>
+                            <group>
+                                <field name="technical_name" readonly="1"/>
+                                <field name="installed_version" readonly="1"/>
+                                <field name="odoo_version" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="author_name" readonly="1"/>
+                                <field name="license_name" readonly="1"/>
+                                <field name="dev_notes_url"/>
+                            </group>
+                        </group>
+                        <separator string="Overview"/>
+                        <div class="w-100 mb-3">
+                            <field name="module_summary" nolabel="1" readonly="1" class="w-100 d-block"/>
+                        </div>
+                        <separator string="Release Notes &amp; Changelog"/>
+                        <div class="w-100 mb-3 p-3 bg-100 border rounded" style="max-height:280px;overflow-y:auto;">
+                            <field name="changelog_notes" nolabel="1" readonly="1" widget="text" class="w-100 d-block font-monospace small"/>
+                        </div>
+                        <div class="mt-3">
+                            <button name="action_open_dev_notes" type="object" string="Read Developer's Notes" class="btn-primary me-2"/>
+                            <button name="action_open_course" type="object" string="Open Course &amp; Training" class="btn-secondary me-2"/>
+                            <button name="action_open_helpdesk" type="object" string="Coqui Cloud Helpdesk" class="btn-secondary"/>
+                        </div>
+                    </div>
+                    <div invisible="tab != 'training'" class="w-100">
+                        <separator string="Interactive Course, Video Walkthroughs &amp; Documentation"/>
+                        <group>
+                            <group>
+                                <field name="module_title" readonly="1"/>
+                                <field name="installed_version" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="course_url"/>
+                                <field name="dev_notes_url"/>
+                            </group>
+                        </group>
+                        <p class="text-muted mb-3">Launch the official Coqui Cloud Academy eLearning course covering every menu, setting, button, and real-world workflow for this module.</p>
+                        <div class="mt-3">
+                            <button name="action_open_course" type="object" string="Open Course &amp; Training" class="btn-primary me-2"/>
+                            <button name="action_open_dev_notes" type="object" string="Developer's Notes" class="btn-secondary"/>
+                        </div>
+                    </div>
+                    <div invisible="tab != 'support'" class="w-100">
+                        <separator string="Support &amp; Helpdesk"/>
+                        <group>
+                            <group>
+                                <field name="support_url"/>
+                            </group>
+                            <group>
+                                <field name="installed_version" readonly="1"/>
+                            </group>
+                        </group>
+                        <separator string="Copyable Zero-Secret System Diagnostics"/>
+                        <div class="w-100 mb-3 p-3 bg-100 border rounded">
+                            <field name="diagnostics_text" nolabel="1" readonly="1" widget="text" class="w-100 d-block font-monospace small"/>
+                        </div>
+                        <p class="text-muted mb-3">Zero passwords, API keys, or tokens are included above. Paste these diagnostics when opening a ticket on the Coqui Cloud Helpdesk.</p>
+                        <div class="mt-3">
+                            <button name="action_open_helpdesk" type="object" string="Open Coqui Cloud Helpdesk" class="btn-primary me-2"/>
+                            <button name="action_open_course" type="object" string="Course &amp; Training" class="btn-secondary"/>
+                        </div>
+                    </div>
+                    <div invisible="tab != 'next'" class="w-100">
+                        <separator string="Roadmap &amp; Backlog"/>
+                        <group>
+                            <group>
+                                <field name="installed_version" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="roadmap_url"/>
+                            </group>
+                        </group>
+                        <separator string="Editable Module Backlog &amp; Planned Enhancements"/>
+                        <div class="w-100 mb-3">
+                            <field name="backlog_notes" nolabel="1" widget="text" class="w-100 d-block" placeholder="Add planned enhancements, version notes, or module backlog items..."/>
+                        </div>
+                        <div class="mt-3">
+                            <button name="action_open_roadmap" type="object" string="View Public Roadmap" class="btn-primary me-2"/>
+                            <button name="action_open_helpdesk" type="object" string="Request a Feature" class="btn-secondary"/>
+                        </div>
+                    </div>
+                </sheet>
+                <footer>
+                    <button name="action_save_hub_settings" type="object" string="Save Hub Links &amp; Backlog" class="btn-primary"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_chub_brand_kit_media_hub_about" model="ir.actions.act_window">
+        <field name="name">About &amp; Developer Notes</field>
+        <field name="res_model">coqui.hub.brand_kit_media_hub</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'about'}</field>
+    </record>
+    <record id="action_chub_brand_kit_media_hub_training" model="ir.actions.act_window">
+        <field name="name">Course &amp; Training</field>
+        <field name="res_model">coqui.hub.brand_kit_media_hub</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'training'}</field>
+    </record>
+    <record id="action_chub_brand_kit_media_hub_support" model="ir.actions.act_window">
+        <field name="name">Support &amp; Helpdesk</field>
+        <field name="res_model">coqui.hub.brand_kit_media_hub</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'support'}</field>
+    </record>
+    <record id="action_chub_brand_kit_media_hub_next" model="ir.actions.act_window">
+        <field name="name">What's Next &amp; Backlog</field>
+        <field name="res_model">coqui.hub.brand_kit_media_hub</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_tab': 'next'}</field>
+    </record>
+    <record id="action_chub_brand_kit_media_hub_settings" model="ir.actions.act_window">
+        <field name="name">Brand Kit &amp; Media Hub Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'coqui_hub_brand_kit_media_hub'}</field>
+    </record>
+    <record id="res_config_settings_view_form_chub_brand_kit_media_hub" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.chub.brand_kit_media_hub</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Brand Kit &amp; Media Hub Hub" string="Brand Kit &amp; Media Hub Hub" name="coqui_hub_brand_kit_media_hub" groups="base.group_system">
+                    <block title="Brand Kit &amp; Media Hub — Hub, Training &amp; Support" name="chub_brand_kit_media_hub_block">
+                        <setting id="chub_brand_kit_media_hub_links" string="Editable Hub URLs" help="Zero-hardcode links for eLearning training, Developer's Notes, Coqui Cloud Helpdesk, and public roadmap.">
+                            <div class="content-group mt-2">
+                                <div class="row mb-1"><label for="chub_brand_kit_media_hub_course_url" class="col-lg-4 o_light_label"/><field name="chub_brand_kit_media_hub_course_url" class="col-lg-8"/></div>
+                                <div class="row mb-1"><label for="chub_brand_kit_media_hub_dev_notes_url" class="col-lg-4 o_light_label"/><field name="chub_brand_kit_media_hub_dev_notes_url" class="col-lg-8"/></div>
+                                <div class="row mb-1"><label for="chub_brand_kit_media_hub_support_url" class="col-lg-4 o_light_label"/><field name="chub_brand_kit_media_hub_support_url" class="col-lg-8"/></div>
+                                <div class="row"><label for="chub_brand_kit_media_hub_roadmap_url" class="col-lg-4 o_light_label"/><field name="chub_brand_kit_media_hub_roadmap_url" class="col-lg-8"/></div>
+                            </div>
+                        </setting>
+                        <setting id="chub_brand_kit_media_hub_actions" string="Quick Launch" help="Open live version info, training course, Helpdesk diagnostics, or module backlog.">
+                            <div class="mt-2">
+                                <button name="action_chub_brand_kit_media_hub_about" type="object" string="About &amp; Developer Notes" class="btn btn-sm btn-primary me-2 mb-1"/>
+                                <button name="action_chub_brand_kit_media_hub_training" type="object" string="Course &amp; Training" class="btn btn-sm btn-secondary me-2 mb-1"/>
+                                <button name="action_chub_brand_kit_media_hub_support" type="object" string="Support &amp; Helpdesk" class="btn btn-sm btn-secondary me-2 mb-1"/>
+                                <button name="action_chub_brand_kit_media_hub_next" type="object" string="What's Next &amp; Backlog" class="btn btn-sm btn-secondary mb-1"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <menuitem id="menu_chub_brand_kit_media_hub_training" name="Course &amp; Training" parent="menu_brand_kit_config" action="action_chub_brand_kit_media_hub_training" sequence="91"/>
+</odoo>
