@@ -34,4 +34,5 @@
  'post_init_hook': '_post_init_seed_starter_kit',
  'images': ['static/description/odoo_brand_kit_media_hub_coquicloud_screenshot.gif',
             'static/description/guide_features.jpg',
-            'static/description/guide_howto.jpg']}
+            'static/description/guide_howto.jpg',
+            'static/description/video_preview.jpg']}
