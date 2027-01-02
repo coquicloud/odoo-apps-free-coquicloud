@@ -68,9 +68,11 @@ class BrandKitInfoWizard(models.TransientModel):
             rec.blog_url = b_url
 
     def action_open_support_ticket(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': self.support_url or 'https://coqui.cloud/helpdesk', 'target': 'new'}
 
     def action_open_blog(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': self.blog_url or 'https://ramonrios.net/blog', 'target': 'new'}
