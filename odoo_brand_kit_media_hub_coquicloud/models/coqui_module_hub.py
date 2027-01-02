@@ -238,6 +238,7 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         return vals
 
     def action_check_updates_now(self):
+        """Opens self._name (form, target=new)."""
         self.ensure_one()
         self.check_module_updates(force=True)
         return {
@@ -250,11 +251,13 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         }
 
     def action_open_update_download(self):
+        """Opens URL url."""
         self.ensure_one()
         url = (self.update_download_url or f"https://apps.odoo.com/apps/modules/{_odoo_major_branch()}/{_TECH_NAME}/").strip()
         return {"type": "ir.actions.act_url", "url": url, "target": "new"}
 
     def action_dismiss_update(self):
+        """Client action 'display_notification'."""
         self.ensure_one()
         if self.latest_available_version:
             _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.dismissed_version", self.latest_available_version)
@@ -270,6 +273,7 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         }
 
     def action_save_hub_settings(self):
+        """Client action 'display_notification'."""
         self.ensure_one()
         tech = _TECH_NAME
         _chub_icp_set(self.env, f"coqui_hub.{tech}.course_url", self.course_url)
@@ -289,18 +293,22 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         }
 
     def action_open_course(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": self.course_url or 'https://coqui.cloud/slides/101', "target": "new"}
 
     def action_open_dev_notes(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": self.dev_notes_url or "https://ramonrios.net/blog", "target": "new"}
 
     def action_open_helpdesk(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": self.support_url or "https://coqui.cloud/helpdesk", "target": "new"}
 
     def action_open_roadmap(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": self.roadmap_url or "https://ramonrios.net/projects", "target": "new"}
 

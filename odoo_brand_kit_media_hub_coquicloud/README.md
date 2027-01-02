@@ -35,7 +35,7 @@ Open-source Brand Kit, Social Banner Studio, 300-DPI Business Cards, Letterheads
 
 ## Quick-Start: 4-Step How-To
 
-1. **Install & Verify Dependencies** (`Apps > Update Apps List`) — Place `odoo_brand_kit_media_hub_coquicloud` in your addons path, click Update Apps List, and install Brand Kit & Media Hub. Confirm menus and security roles appear cleanly.
+1. **Install & Verify Dependencies** (`Apps > Update Apps List`) — Place odoo_brand_kit_media_hub_coquicloud in your addons path, click Update Apps List, and install Brand Kit & Media Hub. Confirm menus and security roles appear cleanly.
 2. **Configure Domain Settings** (`Brand Kit > Configuration > Settings`) — Open Brand Kit > Configuration > Settings and configure Enable Public Web Display (/brand-kit), Default Brand Kit, Require Login Globally. Save changes so new records inherit your organization defaults automatically.
 3. **Operate Records & Actions** (`Brand Kit > Brand Kits`) — Navigate to Brand Kit > Brand Kits, create your first record, and test core buttons (Open Live Portal, Seed Standard Studio Presets, Sync Brand to Odoo Company) to verify real workflow transitions.
 4. **Verify Live Output & Roles** (`/brand-kit`) — Open /brand-kit in an incognito browser to confirm live rendering, security permissions, and mobile responsiveness.
@@ -523,17 +523,17 @@ Executive Dynamic HTML Email Signature Template
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Open Live Portal** | `OBJECT` | `brand.kit` | `action_open_public_portal` | - | Opens URL /brand-kit/{...}{...}. |
 | **Seed Standard Studio Presets** | `OBJECT` | `brand.kit` | `action_seed_standard_presets` | - | Idempotently seed 10 banner presets, 2 business cards, 2 letterheads, and 6 guideline rules. |
-| **Sync Brand to Odoo Company** | `OBJECT` | `brand.kit` | `action_sync_to_company` | - | effects: write, message_post; Client action 'display_notification'. |
+| **Sync Brand to Odoo Company** | `OBJECT` | `brand.kit` | `action_sync_to_company` | - | Effects: write, message_post; Client action 'display_notification'. |
 | **Download Press Kit ZIP** | `OBJECT` | `brand.kit` | `action_open_zip_bundle` | - | Opens URL /brand-kit/{...}/press-kit.zip{...}. |
 | **JSON Manifest** | `OBJECT` | `brand.kit` | `action_open_json_manifest` | - | Opens URL /brand-kit/{...}/manifest.json{...}. |
-| **Rotate Share Token** | `OBJECT` | `brand.kit` | `action_regenerate_token` | - | effects: message_post; Client action 'display_notification'. |
+| **Rotate Share Token** | `OBJECT` | `brand.kit` | `action_regenerate_token` | - | Effects: message_post; Client action 'display_notification'. |
 | **Open Public Portal** | `OBJECT` | `brand.kit` | `action_open_public_portal` | - | Opens URL /brand-kit/{...}{...}. |
 | **Preview Media** | `OBJECT` | `brand.kit.asset` | `action_open_media` | - | Opens URL (dynamic). |
-| **Apply to My Odoo Signature** | `OBJECT` | `brand.kit.signature` | `action_apply_to_my_odoo_signature` | - | effects: write; Client action 'display_notification'. |
+| **Apply to My Odoo Signature** | `OBJECT` | `brand.kit.signature` | `action_apply_to_my_odoo_signature` | - | Effects: write; Client action 'display_notification'. |
 | **Open Standalone Link** | `OBJECT` | `brand.kit.signature` | `action_open_standalone_view` | - | Opens URL /brand-kit/signature/{...}/view. |
-| **Apply to Company Reports** | `OBJECT` | `brand.kit.letterhead` | `action_apply_to_company_reports` | - | effects: write, message_post; Client action 'display_notification'. |
-| **Start Work** | `OBJECT` | `brand.kit.request` | `action_mark_in_progress` | - | sets status to in_progress; effects: write. \| States: in_progress |
-| **Mark Delivered** | `OBJECT` | `brand.kit.request` | `action_mark_done` | - | sets status to done; effects: write. \| States: done |
+| **Apply to Company Reports** | `OBJECT` | `brand.kit.letterhead` | `action_apply_to_company_reports` | - | Effects: write, message_post; Client action 'display_notification'. |
+| **Start Work** | `OBJECT` | `brand.kit.request` | `action_mark_in_progress` | - | Sets status to in_progress; effects: write. \| States: in_progress |
+| **Mark Delivered** | `OBJECT` | `brand.kit.request` | `action_mark_done` | - | Sets status to done; effects: write. \| States: done |
 | **Technical Notes & Architecture Blog** | `OBJECT` | `brand.kit.info.wizard` | `action_open_blog` | - | Opens URL (dynamic). |
 | **Open Support Ticket** | `OBJECT` | `brand.kit.info.wizard` | `action_open_support_ticket` | - | Opens URL (dynamic). |
 | **Suggest an Improvement** | `OBJECT` | `brand.kit.info.wizard` | `action_open_support_ticket` | - | Opens URL (dynamic). |
