@@ -254,6 +254,38 @@
                                     <field name="sig_show_raw_assets"/>
                                 </group>
                             </group>
+                            <group>
+                                <group string="Hero, Action &amp; Footer Micro-Labels">
+                                    <field name="search_placeholder"/>
+                                    <field name="day_mode_label"/>
+                                    <field name="night_mode_label"/>
+                                    <field name="brand_book_button_label"/>
+                                    <field name="tokens_css_button_label"/>
+                                    <field name="download_button_label"/>
+                                    <field name="copy_url_button_label"/>
+                                    <field name="toggle_bg_button_label"/>
+                                    <field name="footer_badge_text"/>
+                                </group>
+                                <group string="Section Headings &amp; Signature Preview">
+                                    <field name="palette_section_heading"/>
+                                    <field name="wcag_section_heading"/>
+                                    <field name="tokens_section_heading"/>
+                                    <field name="rules_section_heading"/>
+                                    <field name="fonts_section_heading"/>
+                                    <field name="copy_section_heading"/>
+                                    <field name="sig_preview_eyebrow"/>
+                                    <field name="sig_preview_hint"/>
+                                </group>
+                            </group>
+                            <group>
+                                <group string="Private Access Screen Copy">
+                                    <field name="access_denied_title"/>
+                                    <field name="access_denied_message"/>
+                                </group>
+                                <group string="Advanced Micro-Label Overrides (JSON)">
+                                    <field name="ui_labels_json" widget="text" placeholder='{"submit_request": "Send Message"}'/>
+                                </group>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>

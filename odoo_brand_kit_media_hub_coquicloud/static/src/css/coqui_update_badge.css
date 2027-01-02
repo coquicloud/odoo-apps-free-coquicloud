@@ -1,0 +1,27 @@
+/* Coqui Cloud Module Hub — Non-Intrusive Backend Update Indicator (v3.4.0) */
+.coqui-upd-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+    margin-left: 6px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.coqui-upd-pill {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    padding: 2px 5px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
