@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'Brand Kit & Media Hub',
- 'version': '18.0.3.4.0',
+ 'version': '18.0.3.4.1',
  'category': 'Website/Website',
  'summary': 'Open-source Brand Kit, Social Banner Studio, 300-DPI Business Cards, Letterheads, '
             'Design Tokens, Printable Brand Book & Email Signatures',
