@@ -13,7 +13,6 @@
                         <h2 class="mb-0"><field name="module_title" readonly="1"/></h2>
                     </div>
 
-                    <!-- Non-intrusive Update Banner (shown when a newer version exists and is not dismissed) -->
                     <div invisible="not update_available" role="status" class="p-3 mb-3 rounded border" style="background:#fef2f2;border-color:#fca5a5 !important;color:#7f1d1d;">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
                             <strong>&#128308; Update Available: v<field name="latest_available_version" readonly="1" nolabel="1" class="d-inline"/> (Installed: v<field name="installed_version" readonly="1" nolabel="1" class="d-inline"/>)</strong>
@@ -198,7 +197,6 @@
         </field>
     </record>
     <menuitem id="menu_chub_brand_kit_media_hub_training" name="Course &amp; Training" parent="menu_brand_kit_config" action="action_chub_brand_kit_media_hub_training" sequence="91"/>
-    <!-- Wire About & What's Next menus straight to the Update-Aware Module Hub modal -->
     <record id="menu_brand_kit_about" model="ir.ui.menu">
         <field name="action" ref="action_chub_brand_kit_media_hub_about"/>
     </record>
