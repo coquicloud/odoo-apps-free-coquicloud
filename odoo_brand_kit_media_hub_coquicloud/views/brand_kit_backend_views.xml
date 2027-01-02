@@ -820,6 +820,8 @@
                         <field name="default_recipient"/>
                         <field name="default_subject"/>
                         <field name="default_body"/>
+                        <field name="default_sender_name" placeholder="e.g. Alex Morgan"/>
+                        <field name="default_sender_title" placeholder="e.g. Operations Director"/>
                     </group>
                 </sheet>
             </form>

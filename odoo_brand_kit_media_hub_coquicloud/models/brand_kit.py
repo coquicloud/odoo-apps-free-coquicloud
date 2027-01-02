@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import base64
 import colorsys
+import hmac
 import html
 import os
 import re
@@ -86,9 +87,38 @@ def _contrast_ratio(lum1, lum2):
 
 def _safe_href(url):
     u = (url or '').strip()
-    if u.startswith(('https://', 'http://', 'mailto:', 'tel:', '/')):
+    if u.startswith('//'):
+        return ''
+    if u.startswith(('https://', 'http://', 'mailto:', 'tel:')) or (u.startswith('/') and not u.startswith('//')):
         return html.escape(u, quote=True)
     return ''
+
+
+def _safe_css_font_family(val):
+    s = (val or '').strip()
+    if not s:
+        return "Inter, 'Segoe UI', system-ui, sans-serif"
+    if re.search(r'(?i)(url\s*\(|expression\s*\(|javascript:|@import)', s):
+        return "Inter, 'Segoe UI', system-ui, sans-serif"
+    s = re.sub(r'[{};<>\\"]', '', s).strip()
+    return s or "Inter, 'Segoe UI', system-ui, sans-serif"
+
+
+def _safe_css_var_name(val, fallback_name='color'):
+    raw = (val or '').strip()
+    if not raw:
+        raw = '--brand-' + _slugify(fallback_name)
+    elif not raw.startswith('--'):
+        raw = '--' + _slugify(raw)
+    cleaned = re.sub(r'[^a-zA-Z0-9_-]', '', raw)
+    if not cleaned.startswith('--'):
+        cleaned = '--' + cleaned.lstrip('-')
+    return cleaned if re.match(r'^--[a-zA-Z0-9_-]+$', cleaned) else ('--brand-' + _slugify(fallback_name))
+
+
+def _clean_vcard_val(val):
+    s = re.sub(r'[\x00-\x1f\x7f]+', ' ', str(val or ''))
+    return s.replace(';', r'\;').strip()
 
 
 class BrandKitCategory(models.Model):
@@ -348,7 +378,9 @@ class BrandKit(models.Model):
 
     def is_token_valid(self, supplied_token):
         self.ensure_one()
-        if not supplied_token or supplied_token != self.share_token:
+        if not supplied_token or not self.share_token:
+            return False
+        if not hmac.compare_digest(str(supplied_token), str(self.share_token)):
             return False
         if self.share_token_expiry and self.share_token_expiry < fields.Date.today():
             return False
@@ -629,18 +661,14 @@ class BrandKit(models.Model):
             f'  --brand-accent: {self.accent_color or secondary_hex};',
         ]
         for c in self.color_ids.sorted(lambda x: (x.sequence, x.id)):
-            var_name = (c.css_var or '').strip()
-            if not var_name:
-                var_name = '--brand-' + _slugify(c.name)
-            elif not var_name.startswith('--'):
-                var_name = '--' + _slugify(var_name)
+            var_name = _safe_css_var_name(c.css_var, fallback_name=c.name)
             lines.append(f'  {var_name}: {c.hex_code};')
             rgb = _hex_to_rgb(c.hex_code)
             if rgb:
                 lines.append(f'  {var_name}-rgb: {rgb[0]}, {rgb[1]}, {rgb[2]};')
         for f in self.font_ids.sorted(lambda x: (x.sequence, x.id)):
             role_slug = _slugify(f.role or f.name)
-            lines.append(f'  --font-{role_slug}: {f.font_family_css};')
+            lines.append(f'  --font-{role_slug}: {_safe_css_font_family(f.font_family_css)};')
         lines.append('}')
         return '\n'.join(lines) + '\n'
 
@@ -937,8 +965,10 @@ class BrandKitAsset(models.Model):
         for rec in self:
             for field_name in ('external_url', 'secondary_url'):
                 val = (getattr(rec, field_name) or '').strip()
-                if val and not val.startswith(('https://', 'http://', '/')):
-                    raise ValidationError(_('Media URLs must start with https://, http://, or / (got "%s").', val))
+                if not val:
+                    continue
+                if val.startswith('//') or not (val.startswith(('https://', 'http://')) or (val.startswith('/') and not val.startswith('//'))):
+                    raise ValidationError(_('Media URLs must start with https://, http://, or a single leading / (got "%s").', val))
 
     def _append_cache_ver(self, url):
         if not url or not self.cache_version:
@@ -1121,6 +1151,19 @@ class BrandKitFont(models.Model):
     import_url = fields.Char(string='Stylesheet / Google Fonts URL')
     specimen_text = fields.Char(default='The quick brown fox jumps over the lazy dog — 0123456789')
     usage_notes = fields.Char(translate=True)
+    safe_font_family_css = fields.Char(compute='_compute_safe_font_family_css')
+
+    @api.depends('font_family_css')
+    def _compute_safe_font_family_css(self):
+        for rec in self:
+            rec.safe_font_family_css = _safe_css_font_family(rec.font_family_css)
+
+    @api.constrains('import_url')
+    def _check_import_url(self):
+        for rec in self:
+            val = (rec.import_url or '').strip()
+            if val and (val.startswith('//') or not val.startswith(('https://', 'http://'))):
+                raise ValidationError(_('Font stylesheet URL must start with https:// or http:// (got "%s").', val))
 
 
 class BrandKitCopy(models.Model):
@@ -1266,12 +1309,12 @@ class BrandKitSignature(models.Model):
 
     def render_vcard_text(self, person=None, title=None, company=None, email=None, phone=None, website=None):
         self.ensure_one()
-        fn = ((person if person is not None else self.default_person_name) or self.env.user.name or 'Contact').strip()
-        jt = ((title if title is not None else self.default_job_title) or '').strip()
-        org = ((company if company is not None else self.default_company_name) or self.kit_id.company_id.name or '').strip()
-        em = ((email if email is not None else self.default_email) or '').strip()
-        ph = ((phone if phone is not None else self.default_phone) or '').strip()
-        wb = ((website if website is not None else self.default_website_url) or '').strip()
+        fn = _clean_vcard_val((person if person is not None else self.default_person_name) or self.env.user.name or 'Contact')
+        jt = _clean_vcard_val((title if title is not None else self.default_job_title) or '')
+        org = _clean_vcard_val((company if company is not None else self.default_company_name) or self.kit_id.company_id.name or '')
+        em = _clean_vcard_val((email if email is not None else self.default_email) or '')
+        ph = _clean_vcard_val((phone if phone is not None else self.default_phone) or '')
+        wb = _clean_vcard_val((website if website is not None else self.default_website_url) or '')
         lines = [
             'BEGIN:VCARD',
             'VERSION:3.0',

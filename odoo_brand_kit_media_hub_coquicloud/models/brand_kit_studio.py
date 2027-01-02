@@ -60,6 +60,7 @@ class BrandKitBannerPreset(models.Model):
     )
     bg_style = fields.Selection(
         [
+            ('architectural_glass', 'Architectural Glass'),
             ('gradient', 'Gradient'),
             ('mesh_glow', 'Mesh Glow'),
             ('geometric_grid', 'Geometric Grid'),
@@ -246,12 +247,15 @@ class BrandKitLetterhead(models.Model):
     )
     layout_style = fields.Selection(
         [
-            ('classic_top_bar', 'Classic Top Bar'),
-            ('left_accent_stripe', 'Left Accent Stripe'),
+            ('executive_band', 'Executive Header Band'),
+            ('architectural_rail', 'Architectural Left Rail'),
             ('executive_split_header', 'Executive Split Header'),
-            ('minimal_serif', 'Minimal Serif'),
+            ('classic_top_bar', 'Classic Top Bar'),
+            ('minimal_serif', 'Formal Boardroom Serif'),
+            ('corner_frame', 'Modern Geometric Corner'),
+            ('left_accent_stripe', 'Left Accent Stripe (Classic)'),
         ],
-        default='classic_top_bar',
+        default='executive_band',
         required=True,
     )
     accent_color = fields.Char(default='#059669', string='Accent HEX')
@@ -266,6 +270,8 @@ class BrandKitLetterhead(models.Model):
     default_recipient = fields.Char(string='Default Recipient')
     default_subject = fields.Char(translate=True, string='Default Subject / Title')
     default_body = fields.Text(translate=True, string='Default Body Text')
+    default_sender_name = fields.Char(string='Default Signer Name')
+    default_sender_title = fields.Char(string='Default Signer Title')
     show_watermark = fields.Boolean(default=False, string='Show Faint Watermark')
     design_mode = fields.Selection(
         [
@@ -327,9 +333,13 @@ class BrandKitLetterhead(models.Model):
         page_width = '8.5in' if paper == 'letter' else '210mm'
         page_min_height = '11in' if paper == 'letter' else '297mm'
 
+        valid_layouts = (
+            'executive_band', 'architectural_rail', 'executive_split_header',
+            'classic_top_bar', 'minimal_serif', 'corner_frame', 'left_accent_stripe',
+        )
         layout = val('layout_style', self.layout_style)
-        if layout not in ('classic_top_bar', 'left_accent_stripe', 'executive_split_header', 'minimal_serif'):
-            layout = 'classic_top_bar'
+        if layout not in valid_layouts:
+            layout = 'executive_band'
 
         raw_accent = val('accent_color', self.accent_color or self.kit_id.accent_color or '#059669').strip()
         accent = raw_accent if _hex_to_rgb(raw_accent) else '#059669'
@@ -354,6 +364,8 @@ class BrandKitLetterhead(models.Model):
         footer = html.escape(val('legal_footer', self.legal_footer or self.kit_id.footer_attribution or self.kit_id.company_id.name or ''))
         recipient = html.escape(val('recipient', self.default_recipient or ''))
         subject = html.escape(val('subject', self.default_subject or ''))
+        sender_name = html.escape(val('sender_name', self.default_sender_name or ''))
+        sender_title = html.escape(val('sender_title', self.default_sender_title or ''))
         body_raw = val('body', self.default_body or '')
         body_paras = [
             f'<p style="margin:0 0 12px 0;">{html.escape(p.strip()).replace(chr(10), "<br/>")}</p>'
@@ -369,6 +381,10 @@ class BrandKitLetterhead(models.Model):
             f'<img src="{logo_src}" alt="{comp_name}" style="max-height:48px;max-width:160px;height:auto;width:auto;display:block;border:0;" />'
             if logo_src else ''
         )
+        logo_img_light = (
+            f'<img src="{logo_src}" alt="{comp_name}" style="max-height:44px;max-width:150px;height:auto;width:auto;display:block;border:0;background:rgba(255,255,255,0.95);padding:4px 8px;border-radius:6px;" />'
+            if logo_src else ''
+        )
 
         contact_items = [x for x in (address, phone, email) if x]
         if web_disp:
@@ -378,57 +394,13 @@ class BrandKitLetterhead(models.Model):
             )
         contact_line = ' &nbsp;&bull;&nbsp; '.join(contact_items)
 
-        font_stack = 'Georgia, "Times New Roman", serif' if layout == 'minimal_serif' else '"Segoe UI", Arial, Helvetica, sans-serif'
-        outer_accent_style = f'border-left:10px solid {accent};' if layout == 'left_accent_stripe' else ''
-        top_bar_html = (
-            f'<div style="height:8px;background:{accent};width:100%;font-size:0;line-height:0;">&nbsp;</div>'
-            if layout == 'classic_top_bar' else ''
-        )
-
-        if layout == 'executive_split_header':
-            header_html = (
-                f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:2px solid {accent};padding-bottom:16px;margin-bottom:24px;">'
-                '<tr>'
-                f'<td valign="middle" style="padding:0 16px 14px 0;">{logo_img}'
-                f'<div style="font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;margin-top:{6 if logo_img else 0}px;">{comp_name}</div>'
-                + (f'<div style="font-size:12px;color:#475569;margin-top:2px;">{tagline}</div>' if tagline else '')
-                + '</td>'
-                f'<td valign="middle" align="right" style="padding:0 0 14px 16px;font-size:11px;color:#475569;line-height:1.5;">'
-                f'<div style="display:inline-block;padding:3px 10px;background:{accent};color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.08em;border-radius:3px;margin-bottom:6px;">{doc_badge}</div>'
-                + (f'<div>{address}</div>' if address else '')
-                + (f'<div>{phone}</div>' if phone else '')
-                + (f'<div>{email}</div>' if email else '')
-                + (f'<div>{web_disp}</div>' if web_disp else '')
-                + '</td></tr></table>'
-            )
-        elif layout == 'minimal_serif':
-            header_html = (
-                '<div style="text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:18px;margin-bottom:26px;">'
-                + (f'<div style="margin:0 auto 10px auto;">{logo_img.replace("display:block;", "display:inline-block;")}</div>' if logo_img else '')
-                + f'<div style="font-size:24px;font-weight:700;color:#0f172a;letter-spacing:0.04em;">{comp_name}</div>'
-                + (f'<div style="font-size:12px;font-style:italic;color:#64748b;margin-top:4px;">{tagline}</div>' if tagline else '')
-                + f'<div style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:{accent};margin-top:10px;">{doc_badge}</div>'
-                + '</div>'
-            )
-        else:
-            header_html = (
-                f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:2px solid #e2e8f0;padding-bottom:16px;margin-bottom:24px;">'
-                '<tr>'
-                f'<td valign="middle" style="padding:0 16px 12px 0;">{logo_img}'
-                + (f'<div style="font-size:11px;color:#64748b;margin-top:6px;">{tagline}</div>' if (logo_img and tagline) else '')
-                + (f'<div style="font-size:21px;font-weight:800;color:#0f172a;">{comp_name}</div>' if not logo_img else '')
-                + (f'<div style="font-size:12px;color:#64748b;margin-top:2px;">{tagline}</div>' if (not logo_img and tagline) else '')
-                + '</td>'
-                f'<td valign="middle" align="right" style="padding:0 0 12px 16px;">'
-                f'<div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:{accent};margin-bottom:4px;">{doc_badge}</div>'
-                + (f'<div style="font-size:15px;font-weight:700;color:#0f172a;">{comp_name}</div>' if logo_img else '')
-                + f'<div style="font-size:11px;color:#64748b;margin-top:2px;">{fields.Date.today().isoformat()}</div>'
-                '</td></tr></table>'
-            )
+        # Single quotes inside font_stack prevent breaking HTML style="..." attributes!
+        font_stack = "Georgia, 'Times New Roman', serif" if layout == 'minimal_serif' else "'Segoe UI', Arial, Helvetica, sans-serif"
+        today_str = fields.Date.today().isoformat()
 
         wm_html = (
             f'<div style="position:fixed;top:42%;left:10%;right:10%;text-align:center;transform:rotate(-32deg);'
-            f'font-size:64px;font-weight:800;letter-spacing:0.12em;color:#0f172a;opacity:0.04;pointer-events:none;z-index:0;">'
+            f'font-size:64px;font-weight:800;letter-spacing:0.12em;color:{accent};opacity:0.05;pointer-events:none;z-index:0;">'
             f'{comp_name}</div>'
             if use_watermark else ''
         )
@@ -438,18 +410,165 @@ class BrandKitLetterhead(models.Model):
             meta_rows = []
             if recipient:
                 meta_rows.append(
-                    f'<tr><td style="padding:2px 12px 2px 0;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;width:96px;">To</td>'
-                    f'<td style="padding:2px 0;font-size:13px;color:#0f172a;">{recipient}</td></tr>'
+                    f'<tr><td style="padding:3px 12px 3px 0;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;width:96px;">To</td>'
+                    f'<td style="padding:3px 0;font-size:13px;color:#0f172a;">{recipient}</td></tr>'
                 )
             if subject:
                 meta_rows.append(
-                    f'<tr><td style="padding:2px 12px 2px 0;font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;width:96px;">Subject</td>'
-                    f'<td style="padding:2px 0;font-size:14px;font-weight:700;color:#0f172a;">{subject}</td></tr>'
+                    f'<tr><td style="padding:3px 12px 3px 0;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;width:96px;">Subject</td>'
+                    f'<td style="padding:3px 0;font-size:14px;font-weight:700;color:#0f172a;">{subject}</td></tr>'
                 )
             meta_html = (
                 f'<table width="100%" cellpadding="0" cellspacing="0" border="0" '
-                f'style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid {accent};padding:10px 14px;margin-bottom:22px;">'
+                f'style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid {accent};padding:10px 14px;margin-bottom:22px;border-radius:4px;">'
                 + ''.join(meta_rows) + '</table>'
+            )
+
+        sig_block_html = ''
+        if sender_name or sender_title:
+            sig_block_html = (
+                '<div style="margin-top:28px;padding-top:12px;">'
+                '<div style="font-size:12.5px;color:#475569;margin-bottom:18px;">Sincerely,</div>'
+                f'<div style="width:160px;border-top:1.5px solid {accent};margin-bottom:8px;"></div>'
+                + (f'<div style="font-size:14px;font-weight:800;color:#0f172a;">{sender_name}</div>' if sender_name else '')
+                + (f'<div style="font-size:11.5px;color:#64748b;">{sender_title}</div>' if sender_title else '')
+                + '</div>'
+            )
+
+        footer_html = (
+            f'<div style="margin-top:38px;padding-top:14px;border-top:2px solid {accent};font-size:10px;color:#64748b;text-align:center;line-height:1.55;">'
+            + (f'<div style="margin-bottom:3px;">{contact_line}</div>' if contact_line else '')
+            + (f'<div>{footer}</div>' if footer else '')
+            + '</div>'
+        )
+
+        # Layout-specific sheet chrome
+        if layout == 'executive_band':
+            band_html = (
+                f'<div style="background:linear-gradient(135deg, #0f172a 0%, {accent} 100%);padding:30px 48px;color:#ffffff;">'
+                '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td valign="middle">{logo_img_light}'
+                f'<div style="font-size:21px;font-weight:800;color:#ffffff;letter-spacing:-0.01em;margin-top:{8 if logo_img_light else 0}px;">{comp_name}</div>'
+                + (f'<div style="font-size:11.5px;color:rgba(255,255,255,0.88);margin-top:3px;">{tagline}</div>' if tagline else '')
+                + '</td>'
+                '<td valign="middle" align="right" style="font-size:10.5px;color:rgba(255,255,255,0.92);line-height:1.55;">'
+                f'<div style="display:inline-block;padding:3px 10px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.35);color:#ffffff;font-size:9.5px;font-weight:700;letter-spacing:0.1em;border-radius:999px;margin-bottom:7px;">{doc_badge}</div>'
+                + (f'<div>{address}</div>' if address else '')
+                + (f'<div>{phone}</div>' if phone else '')
+                + (f'<div>{email}</div>' if email else '')
+                + (f'<div>{web_disp}</div>' if web_disp else '')
+                + '</td></tr></table></div>'
+            )
+            inner_html = (
+                f'{band_html}'
+                '<div style="position:relative;z-index:1;padding:36px 48px 36px 48px;">'
+                f'<div style="font-size:11.5px;color:#64748b;margin-bottom:16px;">{today_str}</div>'
+                f'{meta_html}'
+                f'<div style="font-size:13px;line-height:1.7;color:#1e293b;min-height:380px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'{footer_html}</div>'
+            )
+        elif layout == 'architectural_rail':
+            inner_html = (
+                '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="min-height:100%;border-collapse:collapse;"><tr>'
+                f'<td valign="top" width="210" style="width:210px;background:#0f172a;color:#f8fafc;padding:34px 22px;border-right:5px solid {accent};">'
+                f'{logo_img_light}'
+                f'<div style="font-size:16px;font-weight:800;color:#ffffff;margin-top:{12 if logo_img_light else 0}px;line-height:1.25;">{comp_name}</div>'
+                + (f'<div style="font-size:10.5px;color:{accent};font-weight:600;margin-top:5px;">{tagline}</div>' if tagline else '')
+                + f'<div style="margin:22px 0;height:1px;background:rgba(255,255,255,0.16);"></div>'
+                + '<div style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.1em;color:#94a3b8;margin-bottom:8px;">Contact</div>'
+                + (f'<div style="font-size:10.5px;color:#e2e8f0;margin-bottom:7px;line-height:1.45;">{address}</div>' if address else '')
+                + (f'<div style="font-size:10.5px;color:#e2e8f0;margin-bottom:5px;">{phone}</div>' if phone else '')
+                + (f'<div style="font-size:10.5px;color:#e2e8f0;margin-bottom:5px;">{email}</div>' if email else '')
+                + (f'<div style="font-size:10.5px;color:{accent};font-weight:600;">{web_disp}</div>' if web_disp else '')
+                + '</td>'
+                '<td valign="top" style="padding:36px 40px 32px 36px;background:#ffffff;color:#1e293b;">'
+                f'<div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:{accent};margin-bottom:6px;">{doc_badge} &bull; {today_str}</div>'
+                f'{meta_html}'
+                f'<div style="font-size:13px;line-height:1.7;color:#1e293b;min-height:420px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'<div style="margin-top:34px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:9.5px;color:#64748b;">{footer}</div>'
+                '</td></tr></table>'
+            )
+        elif layout == 'corner_frame':
+            inner_html = (
+                f'<div style="height:6px;background:linear-gradient(90deg, {accent} 0%, #0f172a 100%);width:100%;"></div>'
+                '<div style="position:relative;z-index:1;padding:38px 48px 36px 48px;">'
+                f'<div style="border-top:3px solid {accent};border-right:3px solid {accent};padding:18px 20px 18px 0;margin-bottom:24px;">'
+                '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+                f'<td valign="middle">{logo_img}'
+                f'<div style="font-size:21px;font-weight:800;color:#0f172a;margin-top:{6 if logo_img else 0}px;">{comp_name}</div>'
+                + (f'<div style="font-size:11.5px;color:{accent};font-weight:600;margin-top:2px;">{tagline}</div>' if tagline else '')
+                + '</td>'
+                '<td valign="middle" align="right" style="font-size:10.5px;color:#475569;line-height:1.5;">'
+                f'<div style="font-size:9.5px;font-weight:700;letter-spacing:0.12em;color:{accent};margin-bottom:4px;">{doc_badge}</div>'
+                + f'<div>{today_str}</div>'
+                + (f'<div>{phone}</div>' if phone else '')
+                + (f'<div>{email}</div>' if email else '')
+                + '</td></tr></table></div>'
+                f'{meta_html}'
+                f'<div style="font-size:13px;line-height:1.7;color:#1e293b;min-height:380px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'{footer_html}</div>'
+            )
+        elif layout == 'executive_split_header':
+            header_html = (
+                f'<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:2.5px solid {accent};padding-bottom:16px;margin-bottom:24px;">'
+                '<tr>'
+                f'<td valign="middle" style="padding:0 16px 14px 0;">{logo_img}'
+                f'<div style="font-size:20px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;margin-top:{6 if logo_img else 0}px;">{comp_name}</div>'
+                + (f'<div style="font-size:12px;color:#475569;margin-top:2px;">{tagline}</div>' if tagline else '')
+                + '</td>'
+                f'<td valign="middle" align="right" style="padding:0 0 14px 16px;font-size:11px;color:#475569;line-height:1.5;">'
+                f'<div style="display:inline-block;padding:3px 10px;background:{accent};color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.08em;border-radius:4px;margin-bottom:6px;">{doc_badge}</div>'
+                + (f'<div>{address}</div>' if address else '')
+                + (f'<div>{phone}</div>' if phone else '')
+                + (f'<div>{email}</div>' if email else '')
+                + (f'<div>{web_disp}</div>' if web_disp else '')
+                + '</td></tr></table>'
+            )
+            inner_html = (
+                f'<div style="position:relative;z-index:1;padding:42px 48px 36px 48px;">{header_html}'
+                f'<div style="font-size:11.5px;color:#64748b;margin-bottom:14px;">{today_str}</div>'
+                f'{meta_html}<div style="font-size:13px;line-height:1.7;color:#1e293b;min-height:380px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'{footer_html}</div>'
+            )
+        elif layout == 'minimal_serif':
+            header_html = (
+                '<div style="text-align:center;border-bottom:3px double #0f172a;padding-bottom:18px;margin-bottom:26px;">'
+                + (f'<div style="margin:0 auto 10px auto;">{logo_img.replace("display:block;", "display:inline-block;")}</div>' if logo_img else '')
+                + f'<div style="font-size:24px;font-weight:700;color:#0f172a;letter-spacing:0.06em;text-transform:uppercase;">{comp_name}</div>'
+                + (f'<div style="font-size:12px;font-style:italic;color:#64748b;margin-top:4px;">{tagline}</div>' if tagline else '')
+                + f'<div style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:{accent};margin-top:10px;">{doc_badge}</div>'
+                + '</div>'
+            )
+            inner_html = (
+                f'<div style="position:relative;z-index:1;padding:44px 52px 38px 52px;">{header_html}'
+                f'<div style="font-size:12px;color:#475569;margin-bottom:16px;">{today_str}</div>'
+                f'{meta_html}<div style="font-size:13.5px;line-height:1.74;color:#1e293b;min-height:380px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'{footer_html}</div>'
+            )
+        else:
+            # classic_top_bar & left_accent_stripe
+            left_stripe = f'border-left:10px solid {accent};' if layout == 'left_accent_stripe' else ''
+            top_bar = f'<div style="height:10px;background:{accent};width:100%;font-size:0;line-height:0;">&nbsp;</div>' if layout == 'classic_top_bar' else ''
+            header_html = (
+                '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1.5px solid #cbd5e1;padding-bottom:16px;margin-bottom:24px;">'
+                '<tr>'
+                f'<td valign="middle" style="padding:0 16px 12px 0;">{logo_img}'
+                + (f'<div style="font-size:21px;font-weight:800;color:#0f172a;margin-top:{6 if logo_img else 0}px;">{comp_name}</div>')
+                + (f'<div style="font-size:11.5px;color:{accent};font-weight:600;margin-top:2px;">{tagline}</div>' if tagline else '')
+                + '</td>'
+                f'<td valign="middle" align="right" style="padding:0 0 12px 16px;font-size:10.5px;color:#475569;line-height:1.5;">'
+                f'<div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:{accent};margin-bottom:4px;">{doc_badge}</div>'
+                + (f'<div>{address}</div>' if address else '')
+                + (f'<div>{phone}</div>' if phone else '')
+                + (f'<div>{email}</div>' if email else '')
+                + f'<div style="color:#64748b;margin-top:3px;">{today_str}</div>'
+                '</td></tr></table>'
+            )
+            inner_html = (
+                f'{top_bar}'
+                f'<div style="position:relative;z-index:1;{left_stripe}padding:40px 48px 36px 48px;">{header_html}'
+                f'{meta_html}<div style="font-size:13px;line-height:1.7;color:#1e293b;min-height:380px;">{"".join(body_paras)}{sig_block_html}</div>'
+                f'{footer_html}</div>'
             )
 
         return (
@@ -460,25 +579,16 @@ class BrandKitLetterhead(models.Model):
             '<meta charset="utf-8"/>'
             f'<title>{comp_name} — {html.escape(self.name or "Letterhead")}</title>'
             '<style>'
-            f'@page {{ size: {page_css_size}; margin: 0.6in; }}'
+            f'@page {{ size: {page_css_size}; margin: 0.5in; }}'
             'body { margin: 0; padding: 0; background: #f1f5f9; color: #1e293b; }'
             '@media print { body { background: #ffffff; } .sheet { box-shadow: none !important; margin: 0 !important; width: 100% !important; min-height: auto !important; } }'
             '</style>'
             '</head>'
             f'<body style="font-family:{font_stack};">'
             f'<div class="sheet" style="position:relative;max-width:{page_width};min-height:{page_min_height};margin:24px auto;background:#ffffff;'
-            f'box-shadow:0 12px 32px rgba(15,23,42,0.12);{outer_accent_style}overflow:hidden;">'
-            f'{top_bar_html}'
+            f'box-shadow:0 12px 32px rgba(15,23,42,0.12);overflow:hidden;">'
             f'{wm_html}'
-            '<div style="position:relative;z-index:1;padding:42px 52px 36px 52px;">'
-            f'{header_html}'
-            f'{meta_html}'
-            f'<div style="font-size:13.5px;line-height:1.68;color:#1e293b;min-height:460px;">{"".join(body_paras)}</div>'
-            f'<div style="margin-top:42px;padding-top:14px;border-top:2px solid {accent};font-size:10.5px;color:#64748b;text-align:center;line-height:1.5;">'
-            + (f'<div style="margin-bottom:4px;">{contact_line}</div>' if contact_line else '')
-            + (f'<div>{footer}</div>' if footer else '')
-            + '</div>'
-            '</div>'
+            f'{inner_html}'
             '</div>'
             '</body></html>'
         )

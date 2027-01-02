@@ -10,7 +10,20 @@ access_brand_kit_banner_preset_user,brand.kit.banner.preset.user,model_brand_kit
 access_brand_kit_card_template_user,brand.kit.card.template.user,model_brand_kit_card_template,base.group_user,crud,
 access_brand_kit_letterhead_user,brand.kit.letterhead.user,model_brand_kit_letterhead,base.group_user,crud,
 access_brand_kit_guideline_rule_user,brand.kit.guideline.rule.user,model_brand_kit_guideline_rule,base.group_user,crud,
-access_brand_kit_download_log_user,brand.kit.download.log.user,model_brand_kit_download_log,base.group_user,crud,
+access_brand_kit_download_log_user,brand.kit.download.log.user,model_brand_kit_download_log,base.group_user,r,
+access_brand_kit_download_log_admin,brand.kit.download.log.admin,model_brand_kit_download_log,base.group_system,crud,
 access_brand_kit_request_user,brand.kit.request.user,model_brand_kit_request,base.group_user,crud,
 access_brand_kit_info_wizard_user,brand.kit.info.wizard.user,model_brand_kit_info_wizard,base.group_user,crud,
 access_coqui_hub_brand_kit_media_hub,coqui.hub.brand_kit_media_hub user,model_coqui_hub_brand_kit_media_hub,base.group_user,crud,
+brand_kit_comp_rule,Brand Kit multi-company,model_brand_kit,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+brand_kit_asset_comp_rule,Brand Kit Asset multi-company,model_brand_kit_asset,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_color_comp_rule,Brand Kit Color multi-company,model_brand_kit_color,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_font_comp_rule,Brand Kit Font multi-company,model_brand_kit_font,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_copy_comp_rule,Brand Kit Copy multi-company,model_brand_kit_copy,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_signature_comp_rule,Brand Kit Signature multi-company,model_brand_kit_signature,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_banner_preset_comp_rule,Brand Kit Banner Preset multi-company,model_brand_kit_banner_preset,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_card_template_comp_rule,Brand Kit Card Template multi-company,model_brand_kit_card_template,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_letterhead_comp_rule,Brand Kit Letterhead multi-company,model_brand_kit_letterhead,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_guideline_rule_comp_rule,Brand Kit Guideline Rule multi-company,model_brand_kit_guideline_rule,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_download_log_comp_rule,Brand Kit Download Log multi-company,model_brand_kit_download_log,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"
+brand_kit_request_comp_rule,Brand Kit Request multi-company,model_brand_kit_request,,crud,"['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]"

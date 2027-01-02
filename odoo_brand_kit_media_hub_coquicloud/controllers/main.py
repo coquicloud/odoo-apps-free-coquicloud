@@ -7,7 +7,7 @@ import mimetypes
 import re
 import zipfile
 from datetime import timedelta
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
 from odoo import fields, http, _
 from odoo.http import request, Response
@@ -56,8 +56,33 @@ def _safe_filename(name, fallback='asset'):
     return s or fallback
 
 
+_DANGEROUS_INLINE_MIMES = {
+    'text/html',
+    'application/xhtml+xml',
+    'text/javascript',
+    'application/javascript',
+    'text/xml',
+    'application/xml',
+}
+_MAX_JSON_BODY_BYTES = 16384
+
+
 def _is_safe_redirect_url(url):
-    return bool(url and url.strip().startswith(('https://', 'http://', '/')))
+    u = (url or '').strip()
+    if not u or u.startswith('//'):
+        return False
+    return bool(u.startswith(('https://', 'http://')) or (u.startswith('/') and not u.startswith('//')))
+
+
+def _cache_header(kit, max_age=3600):
+    if kit and kit.access_mode == 'public':
+        return f'public, max-age={int(max_age)}'
+    return 'private, no-store'
+
+
+def _login_redirect():
+    target = request.httprequest.full_path.rstrip('?')
+    return request.redirect('/web/login?' + urlencode({'redirect': target}))
 
 
 def _build_qr_svg(data_text, fg='#0f172a', bg='#ffffff'):
@@ -252,7 +277,7 @@ class BrandKitController(http.Controller):
         allowed, code, admin_notice = self._check_access(kit, token=token)
         if not allowed:
             if code == 401:
-                return request.redirect(f'/web/login?redirect={request.httprequest.full_path.rstrip("?")}')
+                return _login_redirect()
             if code == 403:
                 return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_access_denied', {'kit': kit}, status=403)
             return request.not_found()
@@ -342,7 +367,7 @@ class BrandKitController(http.Controller):
         font_imports = [f.import_url for f in fonts if f.import_url and f.import_url.startswith(('https://', 'http://'))]
         logo_candidates = published_assets.filtered(lambda a: a.media_type in ('image', 'gif', 'webp', 'svg', 'badge_alpha'))
 
-        return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_portal_page', {
+        resp = request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_portal_page', {
             'kit': kit,
             'public_kits': public_kits,
             'asset_tabs': asset_tabs,
@@ -385,6 +410,10 @@ class BrandKitController(http.Controller):
             'canonical_url': canonical_url,
             'og_image': og_image,
         })
+        if kit.access_mode == 'token':
+            resp.headers['Referrer-Policy'] = 'no-referrer'
+            resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
 
     @http.route('/brand-kit/asset/<int:asset_id>/media', type='http', auth='public', website=True, sitemap=False)
     def asset_media(self, asset_id, token=None, **kw):
@@ -405,6 +434,20 @@ class BrandKitController(http.Controller):
         raw = _read_att_bytes(att)
         total = len(raw)
         ctype = att.mimetype or mimetypes.guess_type(att.name or '')[0] or 'application/octet-stream'
+        base_ctype = ctype.split(';', 1)[0].strip().lower()
+        cache_ctl = _cache_header(asset.kit_id, 3600)
+        extra_headers = [('X-Content-Type-Options', 'nosniff')]
+        if base_ctype in _DANGEROUS_INLINE_MIMES:
+            fname = _safe_filename(att.name or asset.file_name or asset.name)
+            return Response(raw, headers=[
+                ('Content-Type', 'application/octet-stream'),
+                ('Content-Disposition', f'attachment; filename="{fname}"'),
+                ('Content-Length', str(total)),
+                ('Cache-Control', cache_ctl),
+                ('X-Content-Type-Options', 'nosniff'),
+            ])
+        if base_ctype == 'image/svg+xml':
+            extra_headers.append(('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"))
         range_hdr = request.httprequest.headers.get('Range') or ''
         if range_hdr.startswith('bytes='):
             try:
@@ -426,17 +469,17 @@ class BrandKitController(http.Controller):
                         ('Content-Length', str(len(chunk))),
                         ('Content-Range', f'bytes {start}-{end}/{total}'),
                         ('Accept-Ranges', 'bytes'),
-                        ('Cache-Control', 'public, max-age=3600'),
-                    ])
-                return Response(status=416, headers=[('Content-Range', f'bytes */{total}')])
+                        ('Cache-Control', cache_ctl),
+                    ] + extra_headers)
+                return Response(status=416, headers=[('Content-Range', f'bytes */{total}'), ('X-Content-Type-Options', 'nosniff')])
             except Exception:
                 pass
         return Response(raw, headers=[
             ('Content-Type', ctype),
             ('Content-Length', str(total)),
             ('Accept-Ranges', 'bytes'),
-            ('Cache-Control', 'public, max-age=3600'),
-        ])
+            ('Cache-Control', cache_ctl),
+        ] + extra_headers)
 
     @http.route('/brand-kit/asset/<int:asset_id>/download', type='http', auth='public', website=True, sitemap=False)
     def asset_download(self, asset_id, variant='primary', token=None, **kw):
@@ -458,6 +501,8 @@ class BrandKitController(http.Controller):
                     ('Content-Type', att.mimetype or 'application/octet-stream'),
                     ('Content-Disposition', f'attachment; filename="{fname}"'),
                     ('Content-Length', str(len(raw))),
+                    ('Cache-Control', _cache_header(asset.kit_id, 3600)),
+                    ('X-Content-Type-Options', 'nosniff'),
                 ])
             if asset.secondary_url:
                 target = asset._append_cache_ver(asset.secondary_url.strip())
@@ -480,6 +525,8 @@ class BrandKitController(http.Controller):
             ('Content-Type', att.mimetype or 'application/octet-stream'),
             ('Content-Disposition', f'attachment; filename="{fname}"'),
             ('Content-Length', str(len(raw))),
+            ('Cache-Control', _cache_header(asset.kit_id, 3600)),
+            ('X-Content-Type-Options', 'nosniff'),
         ])
 
     @http.route('/brand-kit/<string:slug>/manifest.json', type='http', auth='public', website=True, sitemap=False)
@@ -494,7 +541,11 @@ class BrandKitController(http.Controller):
                             content_type='application/json')
         self._log_event(kit, 'json_api')
         payload = kit.get_public_manifest(token=token if kit.access_mode == 'token' else None)
-        return Response(json.dumps(payload, indent=2), content_type='application/json; charset=utf-8')
+        return Response(json.dumps(payload, indent=2), headers=[
+            ('Content-Type', 'application/json; charset=utf-8'),
+            ('Cache-Control', _cache_header(kit, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
+        ])
 
     @http.route('/brand-kit/<string:slug>/press-kit.zip', type='http', auth='public', website=True, sitemap=False)
     def press_kit_zip(self, slug, token=None, **kw):
@@ -618,12 +669,17 @@ class BrandKitController(http.Controller):
             ('Content-Type', 'application/zip'),
             ('Content-Disposition', f'attachment; filename="{zname}"'),
             ('Content-Length', str(len(data))),
+            ('Cache-Control', _cache_header(kit, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
         ])
 
     @http.route('/brand-kit/api/track', type='http', auth='public', website=True, csrf=False, methods=['POST'])
     def api_track(self, **kw):
+        raw_data = request.httprequest.data or b'{}'
+        if len(raw_data) > _MAX_JSON_BODY_BYTES:
+            return Response(json.dumps({'ok': False, 'error': 'Payload too large.'}), status=413, content_type='application/json')
         try:
-            body = json.loads((request.httprequest.data or b'{}').decode('utf-8'))
+            body = json.loads(raw_data.decode('utf-8'))
         except Exception:
             return Response(json.dumps({'ok': False}), status=400, content_type='application/json')
         kit_id = body.get('kit_id')
@@ -636,6 +692,14 @@ class BrandKitController(http.Controller):
         if kit.exists():
             allowed, _code, _n = self._check_access(kit, token=body.get('token'))
             if allowed:
+                ip_h = _ip_hash(request.httprequest)
+                window_start = fields.Datetime.now() - timedelta(seconds=60)
+                recent = request.env['brand.kit.download.log'].sudo().search_count([
+                    ('visitor_ip_hash', '=', ip_h),
+                    ('create_date', '>=', window_start),
+                ])
+                if recent >= 60:
+                    return Response(json.dumps({'ok': True, 'throttled': True}), content_type='application/json')
                 self._log_event(kit, action, asset=(asset if asset and asset.exists() and asset.kit_id.id == kit.id else None))
                 return Response(json.dumps({'ok': True}), content_type='application/json')
         return Response(json.dumps({'ok': False}), status=403, content_type='application/json')
@@ -644,8 +708,11 @@ class BrandKitController(http.Controller):
     def api_request(self, **kw):
         if not _icp_bool(request.env, 'brand_kit.allow_asset_requests', True):
             return Response(json.dumps({'ok': False, 'error': 'Requests are disabled.'}), status=403, content_type='application/json')
+        raw_data = request.httprequest.data or b'{}'
+        if len(raw_data) > _MAX_JSON_BODY_BYTES:
+            return Response(json.dumps({'ok': False, 'error': 'Payload too large.'}), status=413, content_type='application/json')
         try:
-            body = json.loads((request.httprequest.data or b'{}').decode('utf-8'))
+            body = json.loads(raw_data.decode('utf-8'))
         except Exception:
             return Response(json.dumps({'ok': False, 'error': 'Invalid JSON payload.'}), status=400, content_type='application/json')
 
@@ -711,15 +778,19 @@ class BrandKitController(http.Controller):
         allowed, code, _notice = self._check_access(sig.kit_id, token=token)
         if not allowed:
             if code == 401:
-                return request.redirect(f'/web/login?redirect={request.httprequest.full_path.rstrip("?")}')
+                return _login_redirect()
             return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_access_denied', {'kit': sig.kit_id}, status=403)
         self._log_event(sig.kit_id, 'page_view')
-        return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_signature_standalone', {
+        resp = request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_signature_standalone', {
             'sig': sig,
             'kit': sig.kit_id,
             'rendered_sig': sig.render_signature_html(token=token if sig.kit_id.access_mode == 'token' else None),
             'token': token or '',
         })
+        if sig.kit_id.access_mode == 'token':
+            resp.headers['Referrer-Policy'] = 'no-referrer'
+            resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
 
     @http.route('/brand-kit/signature/<int:sig_id>/vcard.vcf', type='http', auth='public', website=True, sitemap=False)
     def signature_vcard(self, sig_id, token=None, name=None, title=None, company=None, email=None, phone=None, website=None, **kw):
@@ -737,6 +808,8 @@ class BrandKitController(http.Controller):
             ('Content-Type', 'text/vcard; charset=utf-8'),
             ('Content-Disposition', f'attachment; filename="{fname}"'),
             ('Content-Length', str(len(vcf))),
+            ('Cache-Control', _cache_header(sig.kit_id, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
         ])
 
     @http.route('/brand-kit/<string:slug>/tokens.css', type='http', auth='public', website=True, sitemap=False)
@@ -748,7 +821,8 @@ class BrandKitController(http.Controller):
         css_body = kit.get_design_tokens_css().encode('utf-8')
         return Response(css_body, headers=[
             ('Content-Type', 'text/css; charset=utf-8'),
-            ('Cache-Control', 'public, max-age=300'),
+            ('Cache-Control', _cache_header(kit, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
             ('Content-Length', str(len(css_body))),
         ])
 
@@ -763,7 +837,8 @@ class BrandKitController(http.Controller):
         payload = json.dumps(kit.get_design_tokens_json(), indent=2).encode('utf-8')
         return Response(payload, headers=[
             ('Content-Type', 'application/json; charset=utf-8'),
-            ('Cache-Control', 'public, max-age=300'),
+            ('Cache-Control', _cache_header(kit, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
             ('Content-Length', str(len(payload))),
         ])
 
@@ -773,7 +848,7 @@ class BrandKitController(http.Controller):
         allowed, code, _notice = self._check_access(kit, token=token)
         if not allowed or not kit.allow_design_tokens:
             if code == 401:
-                return request.redirect(f'/web/login?redirect={request.httprequest.full_path.rstrip("?")}')
+                return _login_redirect()
             if code == 403:
                 return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_access_denied', {'kit': kit}, status=403)
             return request.not_found()
@@ -789,7 +864,7 @@ class BrandKitController(http.Controller):
         primary_hex, secondary_hex = kit._get_brand_primary_secondary()
         font_imports = [f.import_url for f in fonts if f.import_url and f.import_url.startswith(('https://', 'http://'))]
         token_q = f'?token={token}' if (token and kit.access_mode == 'token') else ''
-        return request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_brand_book', {
+        resp = request.render('odoo_brand_kit_media_hub_coquicloud.brand_kit_brand_book', {
             'kit': kit,
             'colors': colors,
             'fonts': fonts,
@@ -811,6 +886,10 @@ class BrandKitController(http.Controller):
             'token_q': token_q,
             'generated_date': fields.Date.today().isoformat(),
         })
+        if kit.access_mode == 'token':
+            resp.headers['Referrer-Policy'] = 'no-referrer'
+            resp.headers['Cache-Control'] = 'private, no-store'
+        return resp
 
     @http.route('/brand-kit/letterhead/<int:lh_id>/download', type='http', auth='public', website=True, sitemap=False)
     def letterhead_download(self, lh_id, fmt='html', token=None, **kw):
@@ -825,9 +904,13 @@ class BrandKitController(http.Controller):
             'paper_size', 'doc_type', 'layout_style', 'accent_color',
             'company_name', 'tagline', 'address', 'phone', 'email',
             'website_url', 'legal_footer', 'recipient', 'subject', 'body',
-            'show_watermark',
+            'show_watermark', 'sender_name', 'sender_title',
         )
-        overrides = {k: kw[k] for k in override_keys if k in kw}
+        overrides = {}
+        for k in override_keys:
+            if k in kw:
+                limit = 20000 if k == 'body' else 300
+                overrides[k] = str(kw[k] or '')[:limit]
         doc_html = lh.render_letterhead_html(
             overrides=overrides,
             token=token if lh.kit_id.access_mode == 'token' else None,
@@ -839,6 +922,8 @@ class BrandKitController(http.Controller):
             ('Content-Type', ctype),
             ('Content-Disposition', f'attachment; filename="{fname}"'),
             ('Content-Length', str(len(doc_html))),
+            ('Cache-Control', _cache_header(lh.kit_id, 300)),
+            ('X-Content-Type-Options', 'nosniff'),
         ])
 
     def _serve_binary_field(self, rec, b_val, filename, fallback_name, fallback_mime, download=False):
@@ -849,13 +934,21 @@ class BrandKitController(http.Controller):
             return request.not_found()
         fname = _safe_filename(filename or fallback_name, fallback=fallback_name)
         ctype = mimetypes.guess_type(fname)[0] or fallback_mime
+        base_ctype = ctype.split(';', 1)[0].strip().lower()
+        force_dl = download or (base_ctype in _DANGEROUS_INLINE_MIMES)
+        if base_ctype in _DANGEROUS_INLINE_MIMES:
+            ctype = 'application/octet-stream'
         headers = [
             ('Content-Type', ctype),
             ('Content-Length', str(len(raw))),
-            ('Cache-Control', 'public, max-age=3600'),
+            ('Cache-Control', _cache_header(rec.kit_id, 3600)),
+            ('X-Content-Type-Options', 'nosniff'),
         ]
-        if download:
-            self._log_event(rec.kit_id, 'download')
+        if base_ctype == 'image/svg+xml':
+            headers.append(('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"))
+        if force_dl:
+            if download:
+                self._log_event(rec.kit_id, 'download')
             headers.append(('Content-Disposition', f'attachment; filename="{fname}"'))
         else:
             headers.append(('Content-Disposition', f'inline; filename="{fname}"'))
@@ -910,15 +1003,19 @@ class BrandKitController(http.Controller):
 
     @http.route('/brand-kit/qr.svg', type='http', auth='public', website=True, sitemap=False)
     def qr_svg(self, data='', fg='#0f172a', bg='#ffffff', **kw):
-        payload = (data or '').strip()[:600]
+        if not _icp_bool(request.env, 'brand_kit.public_enabled', True) and not self._is_internal_user():
+            return request.not_found()
+        payload = re.sub(r'[\x00-\x1f\x7f]+', ' ', (data or '')).strip()[:600]
         if not payload:
-            return Response('Missing data parameter', status=400, content_type='text/plain')
+            return Response('Missing data parameter', status=400, content_type='text/plain', headers=[('X-Content-Type-Options', 'nosniff')])
         svg = _build_qr_svg(payload, fg=fg, bg=bg)
         if not svg:
-            return Response('QR generation unavailable', status=503, content_type='text/plain')
+            return Response('QR generation unavailable', status=503, content_type='text/plain', headers=[('X-Content-Type-Options', 'nosniff')])
         svg_bytes = svg.encode('utf-8')
         return Response(svg_bytes, headers=[
             ('Content-Type', 'image/svg+xml; charset=utf-8'),
             ('Cache-Control', 'public, max-age=86400'),
             ('Content-Length', str(len(svg_bytes))),
+            ('X-Content-Type-Options', 'nosniff'),
+            ('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"),
         ])
