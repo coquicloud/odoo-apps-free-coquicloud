@@ -391,6 +391,7 @@ class BrandKit(models.Model):
         return res
 
     def action_regenerate_token(self):
+        """Effects: message_post; Client action 'display_notification'."""
         for rec in self:
             rec.share_token = uuid.uuid4().hex
             rec.message_post(body=_('Rotated private share token. Previous tokenized links are now invalid.'))
@@ -406,16 +407,19 @@ class BrandKit(models.Model):
         }
 
     def action_open_public_portal(self):
+        """Opens URL /brand-kit/{...}{...}."""
         self.ensure_one()
         token_q = f'?token={self.share_token}' if self.access_mode == 'token' and self.share_token else ''
         return {'type': 'ir.actions.act_url', 'url': f'/brand-kit/{self.slug}{token_q}', 'target': 'new'}
 
     def action_open_json_manifest(self):
+        """Opens URL /brand-kit/{...}/manifest.json{...}."""
         self.ensure_one()
         token_q = f'?token={self.share_token}' if self.access_mode == 'token' and self.share_token else ''
         return {'type': 'ir.actions.act_url', 'url': f'/brand-kit/{self.slug}/manifest.json{token_q}', 'target': 'new'}
 
     def action_open_zip_bundle(self):
+        """Opens URL /brand-kit/{...}/press-kit.zip{...}."""
         self.ensure_one()
         token_q = f'?token={self.share_token}' if self.access_mode == 'token' and self.share_token else ''
         return {'type': 'ir.actions.act_url', 'url': f'/brand-kit/{self.slug}/press-kit.zip{token_q}', 'target': 'new'}
@@ -460,6 +464,7 @@ class BrandKit(models.Model):
         return ', '.join(p for p in parts if p)
 
     def action_sync_to_company(self):
+        """Effects: write, message_post; Client action 'display_notification'."""
         self.ensure_one()
         company = self.company_id.sudo()
         primary_hex, secondary_hex = self._get_brand_primary_secondary()
@@ -1110,6 +1115,7 @@ class BrandKitAsset(models.Model):
         return res
 
     def action_open_media(self):
+        """Opens URL (dynamic)."""
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': self.resolved_url or '/', 'target': 'new'}
 
@@ -1348,6 +1354,7 @@ class BrandKitSignature(models.Model):
             rec.preview_html = Markup(rec.render_signature_html())
 
     def action_open_standalone_view(self):
+        """Opens URL /brand-kit/signature/{...}/view."""
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': f'/brand-kit/signature/{self.id}/view', 'target': 'new'}
 
@@ -1519,6 +1526,7 @@ class BrandKitSignature(models.Model):
         )
 
     def action_apply_to_my_odoo_signature(self):
+        """Effects: write; Client action 'display_notification'."""
         self.ensure_one()
         sig_html = self.render_signature_html(
             person=self.env.user.name,
@@ -1583,7 +1591,9 @@ class BrandKitRequest(models.Model):
     requester_ip_hash = fields.Char(size=24, index=True, readonly=True)
 
     def action_mark_in_progress(self):
+        """Sets status to in_progress; effects: write."""
         self.write({'state': 'in_progress'})
 
     def action_mark_done(self):
+        """Sets status to done; effects: write."""
         self.write({'state': 'done'})
