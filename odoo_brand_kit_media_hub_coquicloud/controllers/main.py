@@ -1019,29 +1019,3 @@ class BrandKitController(http.Controller):
             ('X-Content-Type-Options', 'nosniff'),
             ('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox"),
         ])
-
-    @http.route('/coqui-hub/api/update-status', type='http', auth='user', methods=['GET'], sitemap=False)
-    def coqui_hub_update_status(self, **kw):
-        """Cached read-only update status for backend red-dot indicator (zero outbound HTTP)."""
-        hub = request.env['coqui.hub.brand_kit_media_hub']
-        upd = hub._compute_update_state('odoo_brand_kit_media_hub_coquicloud')
-        payload = {
-            'modules': {
-                'odoo_brand_kit_media_hub_coquicloud': {
-                    'config_menu_xmlid': 'odoo_brand_kit_media_hub_coquicloud.menu_brand_kit_config',
-                    'about_menu_xmlid': 'odoo_brand_kit_media_hub_coquicloud.menu_brand_kit_about',
-                    'next_menu_xmlid': 'odoo_brand_kit_media_hub_coquicloud.menu_brand_kit_next',
-                    'installed_version': upd['installed_version'],
-                    'latest_version': upd['latest_available_version'],
-                    'update_available': bool(upd['update_available']),
-                    'release_date': upd['update_release_date'],
-                }
-            }
-        }
-        raw = json.dumps(payload).encode('utf-8')
-        return Response(raw, headers=[
-            ('Content-Type', 'application/json; charset=utf-8'),
-            ('Cache-Control', 'private, no-store'),
-            ('X-Content-Type-Options', 'nosniff'),
-            ('Content-Length', str(len(raw))),
-        ])

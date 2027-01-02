@@ -2,11 +2,13 @@
 import json
 import re
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from odoo import api, fields, models, release
 
-_TECH_NAME = "odoo_brand_kit_media_hub_coquicloud"
+_TECH_NAME = 'odoo_brand_kit_media_hub_coquicloud'
 _DEFAULT_FEED_URL = "https://coqui.cloud/api/module-updates.json"
+_GLOBAL_THROTTLE_SECONDS = 12 * 3600
 
 
 def _chub_icp_get(env, key, default=""):
@@ -55,8 +57,8 @@ def _chub_read_changelog(tech_name):
 
 
 class CoquiHubBrandKitMediaHub(models.TransientModel):
-    _name = "coqui.hub.brand_kit_media_hub"
-    _description = "Brand Kit & Media Hub — Module Hub"
+    _name = 'coqui.hub.brand_kit_media_hub'
+    _description = 'Brand Kit & Media Hub — Module Hub'
 
     tab = fields.Selection(
         [
@@ -78,7 +80,6 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
     changelog_notes = fields.Text(string="Release Notes & Changelog", readonly=True)
     diagnostics_text = fields.Text(string="Zero-Secret Support Diagnostics", readonly=True)
 
-    # Update notifier fields (Odoo Apps Store R2/R4 compliant — opt-in read-only JSON GET)
     latest_available_version = fields.Char(string="Latest Available Version", readonly=True)
     update_available = fields.Boolean(string="Update Available", readonly=True)
     update_highlights = fields.Text(string="What's New in Latest Release", readonly=True)
@@ -101,7 +102,11 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         dismissed = _chub_icp_get(self.env, f"coqui_hub.{tech}.dismissed_version", "")
         highlights = _chub_icp_get(self.env, f"coqui_hub.{tech}.release_highlights", "")
         rel_date = _chub_icp_get(self.env, f"coqui_hub.{tech}.release_date", "")
-        upd_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.update_url", f"https://apps.odoo.com/apps/modules/{_odoo_major_branch()}/{tech}/")
+        upd_url = _chub_icp_get(
+            self.env,
+            f"coqui_hub.{tech}.update_url",
+            f"https://apps.odoo.com/apps/modules/{_odoo_major_branch()}/{tech}/",
+        )
         last_chk = _chub_icp_get(self.env, f"coqui_hub.{tech}.last_checked", "")
         enabled = _chub_icp_bool(self.env, "coqui_hub.update_check_enabled", False)
         has_new = bool(
@@ -123,9 +128,17 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
 
     @api.model
     def check_module_updates(self, force=False):
-        """Read-only static JSON version check (R2/R4 compliant: zero code download, zero telemetry)."""
+        """Read-only static JSON version check (R2/R4 compliant: opt-in, global 12h throttle, zero telemetry)."""
         if not force and not _chub_icp_bool(self.env, "coqui_hub.update_check_enabled", False):
             return False
+        now_ts = int(datetime.now(timezone.utc).timestamp())
+        if not force:
+            last_global = _chub_icp_get(self.env, "coqui_hub.global_last_checked_ts", "0")
+            try:
+                if now_ts - int(last_global or 0) < _GLOBAL_THROTTLE_SECONDS:
+                    return True
+            except Exception:
+                pass
         feed_url = (_chub_icp_get(self.env, "coqui_hub.update_feed_url", _DEFAULT_FEED_URL) or "").strip()
         if not feed_url.startswith(("https://", "http://")) or feed_url.startswith("//"):
             return False
@@ -141,19 +154,24 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         except Exception:
             return False
 
+        mods_map = data.get("modules") or {}
         branch = _odoo_major_branch()
-        mod_entry = ((data.get("modules") or {}).get(_TECH_NAME) or {}).get(branch) or {}
         now_str = fields.Datetime.now().strftime("%Y-%m-%d %H:%M UTC")
-        _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.last_checked", now_str)
-        if mod_entry and mod_entry.get("version"):
-            _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.latest_version", str(mod_entry["version"]).strip())
-            _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.release_highlights", str(mod_entry.get("highlights") or "")[:1200])
-            _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.release_date", str(mod_entry.get("released") or "")[:32])
-            dl_url = str(mod_entry.get("apps_url") or mod_entry.get("shop_url") or "").strip()
+        _chub_icp_set(self.env, "coqui_hub.global_last_checked_ts", str(now_ts))
+
+        installed = self.env["ir.module.module"].sudo().search([("state", "=", "installed")]).mapped("name")
+        for mname in installed:
+            entry = (mods_map.get(mname) or {}).get(branch) or {}
+            if not entry or not entry.get("version"):
+                continue
+            _chub_icp_set(self.env, f"coqui_hub.{mname}.last_checked", now_str)
+            _chub_icp_set(self.env, f"coqui_hub.{mname}.latest_version", str(entry["version"]).strip())
+            _chub_icp_set(self.env, f"coqui_hub.{mname}.release_highlights", str(entry.get("highlights") or "")[:1200])
+            _chub_icp_set(self.env, f"coqui_hub.{mname}.release_date", str(entry.get("released") or "")[:32])
+            dl_url = str(entry.get("apps_url") or entry.get("shop_url") or "").strip()
             if dl_url.startswith(("https://", "http://")) and not dl_url.startswith("//"):
-                _chub_icp_set(self.env, f"coqui_hub.{_TECH_NAME}.update_url", dl_url)
-            return True
-        return False
+                _chub_icp_set(self.env, f"coqui_hub.{mname}.update_url", dl_url)
+        return True
 
     @api.model
     def default_get(self, fields_list):
@@ -162,15 +180,15 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         mod = self.env["ir.module.module"].sudo().search([("name", "=", tech)], limit=1)
         upd = self._compute_update_state(tech)
         inst_ver = upd["installed_version"]
-        summary = (mod.summary or mod.shortdesc or "Brand Kit & Media Hub") if mod else "Brand Kit & Media Hub"
-        lic = (mod.license or "LGPL-3") if mod else "LGPL-3"
+        summary = (mod.summary or mod.shortdesc or 'Brand Kit & Media Hub') if mod else 'Brand Kit & Media Hub'
+        lic = (mod.license or 'LGPL-3') if mod else 'LGPL-3'
         author = (mod.author or "Coqui Cloud Dev Co.") if mod else "Coqui Cloud Dev Co."
         coqui_cnt = self.env["ir.module.module"].sudo().search_count([
             ("state", "=", "installed"),
             "|", ("name", "like", "coqui"), ("name", "=", "toxicology_operations"),
         ])
         tab = self.env.context.get("default_tab") or vals.get("tab") or "about"
-        c_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.course_url", "https://coqui.cloud/slides/101")
+        c_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.course_url", 'https://coqui.cloud/slides/101')
         d_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.dev_notes_url", "https://ramonrios.net/blog")
         s_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.support_url", "https://coqui.cloud/helpdesk")
         r_url = _chub_icp_get(self.env, f"coqui_hub.{tech}.roadmap_url", "https://ramonrios.net/projects")
@@ -195,7 +213,7 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
         )
         vals.update({
             "tab": tab,
-            "module_title": (mod.shortdesc or "Brand Kit & Media Hub") if mod else "Brand Kit & Media Hub",
+            "module_title": (mod.shortdesc or 'Brand Kit & Media Hub') if mod else 'Brand Kit & Media Hub',
             "technical_name": tech,
             "installed_version": inst_ver,
             "odoo_version": release.version,
@@ -221,25 +239,14 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
 
     def action_check_updates_now(self):
         self.ensure_one()
-        ok = self.check_module_updates(force=True)
-        upd = self._compute_update_state(_TECH_NAME)
-        if not ok:
-            msg = "Could not reach the release feed URL right now. Verify connectivity or check Settings."
-            ntype = "warning"
-        elif upd["update_available"]:
-            msg = f"New release available: v{upd['latest_available_version']} (installed: v{upd['installed_version']})."
-            ntype = "info"
-        else:
-            msg = f"You are up to date on v{upd['installed_version']}."
-            ntype = "success"
+        self.check_module_updates(force=True)
         return {
             "type": "ir.actions.act_window",
-            "name": "Brand Kit & Media Hub",
+            "name": 'Brand Kit & Media Hub',
             "res_model": self._name,
             "view_mode": "form",
             "target": "new",
             "context": {"default_tab": self.tab},
-            "params": {"title": "Update Check", "message": msg, "type": ntype},
         }
 
     def action_open_update_download(self):
@@ -283,7 +290,7 @@ class CoquiHubBrandKitMediaHub(models.TransientModel):
 
     def action_open_course(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_url", "url": self.course_url or "https://coqui.cloud/slides/101", "target": "new"}
+        return {"type": "ir.actions.act_url", "url": self.course_url or 'https://coqui.cloud/slides/101', "target": "new"}
 
     def action_open_dev_notes(self):
         self.ensure_one()
@@ -302,22 +309,22 @@ class ResConfigSettingsHubBrandKitMediaHub(models.TransientModel):
     _inherit = "res.config.settings"
 
     chub_brand_kit_media_hub_course_url = fields.Char(
-        string="Brand Kit & Media Hub — Course URL",
+        string='Brand Kit & Media Hub — Course URL',
         config_parameter="coqui_hub.odoo_brand_kit_media_hub_coquicloud.course_url",
-        default="https://coqui.cloud/slides/101",
+        default='https://coqui.cloud/slides/101',
     )
     chub_brand_kit_media_hub_dev_notes_url = fields.Char(
-        string="Brand Kit & Media Hub — Developer Notes URL",
+        string='Brand Kit & Media Hub — Developer Notes URL',
         config_parameter="coqui_hub.odoo_brand_kit_media_hub_coquicloud.dev_notes_url",
         default="https://ramonrios.net/blog",
     )
     chub_brand_kit_media_hub_support_url = fields.Char(
-        string="Brand Kit & Media Hub — Helpdesk URL",
+        string='Brand Kit & Media Hub — Helpdesk URL',
         config_parameter="coqui_hub.odoo_brand_kit_media_hub_coquicloud.support_url",
         default="https://coqui.cloud/helpdesk",
     )
     chub_brand_kit_media_hub_roadmap_url = fields.Char(
-        string="Brand Kit & Media Hub — Roadmap URL",
+        string='Brand Kit & Media Hub — Roadmap URL',
         config_parameter="coqui_hub.odoo_brand_kit_media_hub_coquicloud.roadmap_url",
         default="https://ramonrios.net/projects",
     )
@@ -336,8 +343,8 @@ class ResConfigSettingsHubBrandKitMediaHub(models.TransientModel):
     def _open_chub_brand_kit_media_hub_modal(self, tab):
         return {
             "type": "ir.actions.act_window",
-            "name": "Brand Kit & Media Hub",
-            "res_model": "coqui.hub.brand_kit_media_hub",
+            "name": 'Brand Kit & Media Hub',
+            "res_model": 'coqui.hub.brand_kit_media_hub',
             "view_mode": "form",
             "target": "new",
             "context": {"default_tab": tab},
@@ -356,13 +363,13 @@ class ResConfigSettingsHubBrandKitMediaHub(models.TransientModel):
         return self._open_chub_brand_kit_media_hub_modal("next")
 
     def action_chub_brand_kit_media_hub_check_updates(self):
-        hub = self.env["coqui.hub.brand_kit_media_hub"]
+        hub = self.env['coqui.hub.brand_kit_media_hub']
         ok = hub.check_module_updates(force=True)
         upd = hub._compute_update_state(_TECH_NAME)
         if not ok:
             msg, ntype = "Could not fetch the release feed URL right now.", "warning"
         elif upd["update_available"]:
-            msg, ntype = f"Update available: v{upd['latest_available_version']} (installed: v{upd['installed_version']}). Open About or What's Next to view notes.", "info"
+            msg, ntype = f"Update available: v{upd['latest_available_version']} (installed: v{upd['installed_version']}).", "info"
         else:
             msg, ntype = f"Up to date on v{upd['installed_version']}.", "success"
         return {
