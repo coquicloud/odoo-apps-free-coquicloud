@@ -1,8 +1,10 @@
 /* Coqui Cloud Module Hub — Non-Intrusive Backend Update Badge (Odoo 17-20 Vanilla JS) */
 (function () {
     "use strict";
+    if (window.__coquiUpdBadgeBooted) return;
+    window.__coquiUpdBadgeBooted = true;
 
-    var CACHE_KEY = "coqui_hub_upd_status_v1";
+    var CACHE_KEY = "coqui_hub_upd_status_v2";
     var CACHE_TTL_MS = 5 * 60 * 1000;
     var statusMap = null;
     var observerStarted = false;
@@ -31,8 +33,8 @@
             var info = statusMap[tech];
             if (!info || !info.update_available) return;
             var tip = "Update available: v" + (info.latest_version || "");
-            if (info.config_menu_xmlid) {
-                document.querySelectorAll('[data-menu-xmlid="' + info.config_menu_xmlid + '"]').forEach(function (el) {
+            (info.config_menu_xmlids || []).forEach(function (xmlid) {
+                document.querySelectorAll('[data-menu-xmlid="' + xmlid + '"]').forEach(function (el) {
                     if (!el.querySelector(".coqui-upd-dot")) {
                         var dot = document.createElement("span");
                         dot.className = "coqui-upd-dot";
@@ -40,9 +42,8 @@
                         el.appendChild(dot);
                     }
                 });
-            }
-            [info.about_menu_xmlid, info.next_menu_xmlid].forEach(function (xmlid) {
-                if (!xmlid) return;
+            });
+            (info.item_menu_xmlids || []).forEach(function (xmlid) {
                 document.querySelectorAll('[data-menu-xmlid="' + xmlid + '"]').forEach(function (el) {
                     if (!el.querySelector(".coqui-upd-pill")) {
                         var pill = document.createElement("span");
