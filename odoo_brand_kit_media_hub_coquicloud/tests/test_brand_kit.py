@@ -73,7 +73,7 @@ class TestBrandKitMediaHub(HttpCase):
     def test_03_public_portal_manifest_zip_and_toggle(self):
         ICP = self.env['ir.config_parameter'].sudo()
         if hasattr(ICP, 'set_str'):
-            ICP.set_str('brand_kit.public_enabled', 'True')
+            ICP.set_param('brand_kit.public_enabled', 'True')
         else:
             ICP.set_param('brand_kit.public_enabled', 'True')
 
@@ -93,7 +93,7 @@ class TestBrandKitMediaHub(HttpCase):
 
         # Flip global Web Display toggle OFF -> anonymous visitor gets 404
         if hasattr(ICP, 'set_str'):
-            ICP.set_str('brand_kit.public_enabled', 'False')
+            ICP.set_param('brand_kit.public_enabled', 'False')
         else:
             ICP.set_param('brand_kit.public_enabled', 'False')
         resp_off = self.url_open('/brand-kit/qa-test-brand')
@@ -228,3 +228,116 @@ class TestBrandKitMediaHub(HttpCase):
             headers={'Content-Type': 'application/json'},
         )
         self.assertEqual(bad_email.status_code, 400)
+
+    def test_08_security_hardening_and_letterhead_templates(self):
+        from ..controllers.main import _is_safe_redirect_url
+
+        # Protocol-relative URL rejection
+        self.assertFalse(_is_safe_redirect_url('//evil.example/phish'))
+        with self.assertRaises(ValidationError):
+            self.env['brand.kit.asset'].create({
+                'name': 'Evil Redirect Asset',
+                'kit_id': self.kit.id,
+                'category_id': self.cat.id,
+                'storage_mode': 'external_url',
+                'external_url': '//evil.example/x.png',
+            })
+
+        # Font stylesheet URL constraint
+        with self.assertRaises(ValidationError):
+            self.env['brand.kit.font'].create({
+                'kit_id': self.kit.id,
+                'name': 'Bad Font',
+                'import_url': 'javascript:alert(1)',
+            })
+
+        # Multi-company isolation rule exists (Odoo 20 ir.access or Odoo 17-19 ir.rule)
+        if 'ir.rule' in self.env:
+            rule = self.env.ref('odoo_brand_kit_media_hub_coquicloud.rule_bp_brand_kit_comp_rule')
+            self.assertTrue(getattr(rule, 'global'))
+        else:
+            rule = self.env.ref('odoo_brand_kit_media_hub_coquicloud.brand_kit_comp_rule')
+            self.assertIn('company_ids', rule.domain or '')
+
+        # Download log is read-only for base.group_user
+        regular_user = self.env['res.users'].create({
+            'name': 'Regular BK User',
+            'login': 'bk_regular_user_qa',
+            'email': 'bk_regular_qa@example.com',
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id])],
+        })
+        self.assertFalse(self.env['brand.kit.download.log'].with_user(regular_user).has_access('unlink'))
+
+        # Stored XSS defense: HTML attachment forced to octet-stream + attachment
+        html_asset = self.env['brand.kit.asset'].create({
+            'name': 'Untrusted HTML',
+            'kit_id': self.kit.id,
+            'category_id': self.cat.id,
+            'media_type': 'document',
+            'storage_mode': 'attachment',
+            'file_name': 'evil.html',
+            'file_data': base64.b64encode(b'<script>alert(1)</script>'),
+            'state': 'approved',
+            'website_published': True,
+        })
+        h_resp = self.url_open(f'/brand-kit/asset/{html_asset.id}/media')
+        self.assertEqual(h_resp.status_code, 200)
+        self.assertIn('attachment', h_resp.headers.get('Content-Disposition', ''))
+        self.assertEqual(h_resp.headers.get('Content-Type', '').split(';')[0], 'application/octet-stream')
+        self.assertEqual(h_resp.headers.get('X-Content-Type-Options'), 'nosniff')
+
+        # SVG sandbox CSP
+        svg_asset = self.env['brand.kit.asset'].create({
+            'name': 'Safe SVG',
+            'kit_id': self.kit.id,
+            'category_id': self.cat.id,
+            'media_type': 'svg',
+            'storage_mode': 'attachment',
+            'file_name': 'logo.svg',
+            'file_data': base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+            'state': 'approved',
+            'website_published': True,
+        })
+        s_resp = self.url_open(f'/brand-kit/asset/{svg_asset.id}/media')
+        self.assertEqual(s_resp.status_code, 200)
+        self.assertIn('sandbox', s_resp.headers.get('Content-Security-Policy', ''))
+        self.assertEqual(s_resp.headers.get('X-Content-Type-Options'), 'nosniff')
+
+        # Private token kit response headers
+        self.kit.write({'access_mode': 'token'})
+        t_resp = self.url_open(f'/brand-kit/qa-test-brand?token={self.kit.share_token}')
+        self.assertEqual(t_resp.status_code, 200)
+        self.assertEqual(t_resp.headers.get('Referrer-Policy'), 'no-referrer')
+        self.assertIn('no-store', t_resp.headers.get('Cache-Control', ''))
+        self.kit.write({'access_mode': 'public'})
+
+        # vCard CRLF injection stripped
+        vcf = self.sig.render_vcard_text(person='Jane\r\nEMAIL:evil@x.com')
+        self.assertNotIn('\r\nEMAIL:evil@x.com', vcf)
+
+        # Letterhead HTML across all 6 executive templates uses single-quoted font-family (no broken style=)
+        self.kit.action_seed_standard_presets()
+        lh = self.kit.letterhead_ids[:1]
+        for layout in ('executive_band', 'architectural_rail', 'executive_split_header', 'classic_top_bar', 'minimal_serif', 'corner_frame'):
+            out = lh.render_letterhead_html(overrides={'layout_style': layout, 'sender_name': 'Alex Morgan', 'sender_title': 'Director'})
+            self.assertNotIn('style="font-family:"', out)
+            self.assertNotIn('style="font-family:Georgia, "', out)
+            self.assertIn('Alex Morgan', out)
+
+        # qr.svg respects brand_kit.public_enabled=False
+        ICP = self.env['ir.config_parameter'].sudo()
+        if hasattr(ICP, 'set_str'):
+            ICP.set_param('brand_kit.public_enabled', 'False')
+        else:
+            ICP.set_param('brand_kit.public_enabled', 'False')
+        qr_off = self.url_open('/brand-kit/qr.svg?data=https%3A%2F%2Fexample.com')
+        self.assertEqual(qr_off.status_code, 404)
+        if hasattr(ICP, 'set_str'):
+            ICP.set_param('brand_kit.public_enabled', 'True')
+        else:
+            ICP.set_param('brand_kit.public_enabled', 'True')
+
+        # Nested <main> removed from portal page
+        p_resp = self.url_open('/brand-kit/qa-test-brand')
+        self.assertEqual(p_resp.status_code, 200)
+        self.assertNotIn('<main class="bk-container bk-main">', p_resp.text)

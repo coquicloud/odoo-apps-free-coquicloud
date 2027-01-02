@@ -4,7 +4,7 @@ Brand Kit & Media Hub
 Open-source Brand Kit, Social Banner Studio, 300-DPI Business Cards, Letterheads, Design Tokens, Printable Brand Book & Email Signatures
 
 :Technical Name: ``odoo_brand_kit_media_hub_coquicloud``
-:Version: ``19.0.3.2.0``
+:Version: ``20.0.3.2.0``
 :License: ``LGPL-3``
 :Edition: Free & Open Source (pricing varies by license edition on Odoo Apps Store)
 :Vendor: Coqui Cloud Dev Co.

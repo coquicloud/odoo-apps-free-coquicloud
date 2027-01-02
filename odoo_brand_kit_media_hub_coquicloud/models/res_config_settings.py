@@ -5,7 +5,7 @@ from odoo import fields, models
 def _icp_get(env, key, default=''):
     ICP = env['ir.config_parameter'].sudo()
     if hasattr(ICP, 'get_str'):
-        val = ICP.get_str(key, default)
+        val = ICP.get_param(key, default)
     else:
         val = ICP.get_param(key, default)
     return val if val not in (None, False) else default
@@ -15,7 +15,7 @@ def _icp_set(env, key, value):
     ICP = env['ir.config_parameter'].sudo()
     sval = '' if value is False or value is None else str(value)
     if hasattr(ICP, 'set_str'):
-        ICP.set_str(key, sval)
+        ICP.set_param(key, sval)
     else:
         ICP.set_param(key, sval)
 
