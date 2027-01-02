@@ -1,5 +1,11 @@
 # Changelog
 
+## [20.0.3.4.0] — 2027-01-01
+
+- **100% Zero-Hardcode UI Labels & Copy:** Exposed every remaining visible label, placeholder, button, section heading, access-denied message, Day/Night label, and footer badge as editable `translate=True` fields on `brand.kit` (`Portal Labels & Controls` tab) plus an optional `ui_labels_json` dictionary for granular micro-label overrides.
+- **R2/R4-Compliant Update Notifier & Non-Intrusive Red Badge:** Added an optional opt-in daily read-only JSON release check (`coqui_hub.update_check_enabled`, `default=False` — zero telemetry, zero code download) pointing at `https://coqui.cloud/api/module-updates.json`, a non-intrusive red indicator dot on the `Configuration` menu (`NEW` pill on `About` & `What's Next & Backlog`), an in-modal release notes banner with **Get Update** / **Dismiss This Version** / **Check for Updates Now**, and `/coqui-hub/api/update-status` cached JSON endpoint.
+- **Layout Polish:** Added extra bottom scroll clearance so floating site overlays (`Ctrl+K`) never overlap studio export buttons.
+
 ## [20.0.3.3.0] — 2027-01-01
 
 - **Security Hardening:** Added global multi-company isolation rules (`security/ir.access.csv` on Odoo 17.0; auto-backported `security/ir_rule_backport.xml` on Odoo 17–19) on `brand.kit` and all 11 child models; restricted `brand.kit.download.log` to read-only for regular internal users (`base.group_user`) and full CRUD for admins (`base.group_system`).

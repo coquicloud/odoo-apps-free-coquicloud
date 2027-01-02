@@ -6,11 +6,28 @@
         <field name="arch" type="xml">
             <form string="Brand Kit &amp; Media Hub">
                 <field name="tab" invisible="1"/>
+                <field name="update_available" invisible="1"/>
                 <sheet>
                     <div class="oe_title mb-3">
                         <span class="text-muted text-uppercase small fw-bold">Coqui Cloud Dev Co. — Module Hub</span>
                         <h2 class="mb-0"><field name="module_title" readonly="1"/></h2>
                     </div>
+
+                    <!-- Non-intrusive Update Banner (shown when a newer version exists and is not dismissed) -->
+                    <div invisible="not update_available" role="status" class="p-3 mb-3 rounded border" style="background:#fef2f2;border-color:#fca5a5 !important;color:#7f1d1d;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                            <strong>&#128308; Update Available: v<field name="latest_available_version" readonly="1" nolabel="1" class="d-inline"/> (Installed: v<field name="installed_version" readonly="1" nolabel="1" class="d-inline"/>)</strong>
+                            <span class="small" invisible="not update_release_date">Released <field name="update_release_date" readonly="1" nolabel="1" class="d-inline"/></span>
+                        </div>
+                        <div class="small mb-2" invisible="not update_highlights">
+                            <field name="update_highlights" readonly="1" nolabel="1" widget="text" class="d-block"/>
+                        </div>
+                        <div>
+                            <button name="action_open_update_download" type="object" string="Get Update" class="btn btn-sm btn-danger me-2"/>
+                            <button name="action_dismiss_update" type="object" string="Dismiss This Version" class="btn btn-sm btn-outline-secondary"/>
+                        </div>
+                    </div>
+
                     <div invisible="tab != 'about'" class="w-100">
                         <separator string="Live Module Metadata &amp; Version"/>
                         <group>
@@ -23,6 +40,7 @@
                                 <field name="author_name" readonly="1"/>
                                 <field name="license_name" readonly="1"/>
                                 <field name="dev_notes_url"/>
+                                <field name="update_last_checked" readonly="1" invisible="not update_last_checked"/>
                             </group>
                         </group>
                         <separator string="Overview"/>
@@ -34,7 +52,8 @@
                             <field name="changelog_notes" nolabel="1" readonly="1" widget="text" class="w-100 d-block font-monospace small"/>
                         </div>
                         <div class="mt-3">
-                            <button name="action_open_dev_notes" type="object" string="Read Developer's Notes" class="btn-primary me-2"/>
+                            <button name="action_check_updates_now" type="object" string="Check for Updates Now" class="btn-primary me-2"/>
+                            <button name="action_open_dev_notes" type="object" string="Read Developer's Notes" class="btn-secondary me-2"/>
                             <button name="action_open_course" type="object" string="Open Course &amp; Training" class="btn-secondary me-2"/>
                             <button name="action_open_helpdesk" type="object" string="Coqui Cloud Helpdesk" class="btn-secondary"/>
                         </div>
@@ -82,9 +101,11 @@
                         <group>
                             <group>
                                 <field name="installed_version" readonly="1"/>
+                                <field name="latest_available_version" readonly="1" invisible="not latest_available_version"/>
                             </group>
                             <group>
                                 <field name="roadmap_url"/>
+                                <field name="update_last_checked" readonly="1" invisible="not update_last_checked"/>
                             </group>
                         </group>
                         <separator string="Editable Module Backlog &amp; Planned Enhancements"/>
@@ -92,7 +113,8 @@
                             <field name="backlog_notes" nolabel="1" widget="text" class="w-100 d-block" placeholder="Add planned enhancements, version notes, or module backlog items..."/>
                         </div>
                         <div class="mt-3">
-                            <button name="action_open_roadmap" type="object" string="View Public Roadmap" class="btn-primary me-2"/>
+                            <button name="action_check_updates_now" type="object" string="Check for Updates Now" class="btn-primary me-2"/>
+                            <button name="action_open_roadmap" type="object" string="View Public Roadmap" class="btn-secondary me-2"/>
                             <button name="action_open_helpdesk" type="object" string="Request a Feature" class="btn-secondary"/>
                         </div>
                     </div>
@@ -155,6 +177,13 @@
                                 <div class="row"><label for="chub_brand_kit_media_hub_roadmap_url" class="col-lg-4 o_light_label"/><field name="chub_brand_kit_media_hub_roadmap_url" class="col-lg-8"/></div>
                             </div>
                         </setting>
+                        <setting id="chub_brand_kit_media_hub_updates" string="Release Update Notifications (Opt-In)" help="Read-only static JSON version check. Sends zero telemetry or database data and never downloads code.">
+                            <field name="chub_update_check_enabled"/>
+                            <div class="content-group mt-2">
+                                <div class="row mb-2"><label for="chub_update_feed_url" class="col-lg-4 o_light_label"/><field name="chub_update_feed_url" class="col-lg-8"/></div>
+                                <button name="action_chub_brand_kit_media_hub_check_updates" type="object" string="Check for Updates Now" class="btn btn-sm btn-primary"/>
+                            </div>
+                        </setting>
                         <setting id="chub_brand_kit_media_hub_actions" string="Quick Launch" help="Open live version info, training course, Helpdesk diagnostics, or module backlog.">
                             <div class="mt-2">
                                 <button name="action_chub_brand_kit_media_hub_about" type="object" string="About &amp; Developer Notes" class="btn btn-sm btn-primary me-2 mb-1"/>
@@ -169,4 +198,11 @@
         </field>
     </record>
     <menuitem id="menu_chub_brand_kit_media_hub_training" name="Course &amp; Training" parent="menu_brand_kit_config" action="action_chub_brand_kit_media_hub_training" sequence="91"/>
+    <!-- Wire About & What's Next menus straight to the Update-Aware Module Hub modal -->
+    <record id="menu_brand_kit_about" model="ir.ui.menu">
+        <field name="action" ref="action_chub_brand_kit_media_hub_about"/>
+    </record>
+    <record id="menu_brand_kit_next" model="ir.ui.menu">
+        <field name="action" ref="action_chub_brand_kit_media_hub_next"/>
+    </record>
 </odoo>
