@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {'name': 'Brand Kit & Media Hub',
- 'version': '18.0.3.2.0',
+ 'version': '18.0.3.3.0',
  'category': 'Website/Website',
  'summary': 'Open-source Brand Kit, Social Banner Studio, 300-DPI Business Cards, Letterheads, '
             'Design Tokens, Printable Brand Book & Email Signatures',
@@ -21,6 +21,7 @@
  'live_test_url': 'https://coqui.cloud/brand-kit',
  'depends': ['website', 'mail'],
  'data': ['security/ir.model.access.csv',
+          'security/ir_rule_backport.xml',
           'data/brand_kit_seed_data.xml',
           'views/brand_kit_backend_views.xml',
           'views/res_config_settings_views.xml',

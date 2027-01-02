@@ -6,7 +6,7 @@ from odoo import api, fields, models, release
 def _chub_icp_get(env, key, default=""):
     icp = env["ir.config_parameter"].sudo()
     if hasattr(icp, "get_str"):
-        val = icp.get_str(key)
+        val = icp.get_param(key)
         return val if val else default
     return icp.get_param(key, default)
 
@@ -15,7 +15,7 @@ def _chub_icp_set(env, key, value):
     icp = env["ir.config_parameter"].sudo()
     text = value or ""
     if hasattr(icp, "set_str"):
-        icp.set_str(key, text)
+        icp.set_param(key, text)
     else:
         icp.set_param(key, text)
 

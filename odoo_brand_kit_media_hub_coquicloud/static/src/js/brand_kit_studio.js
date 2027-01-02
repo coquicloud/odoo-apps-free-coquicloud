@@ -419,7 +419,51 @@
             var w = st.w, h = st.h;
             var p = st.primary, s = st.secondary;
             ctx.save();
-            if (st.bgStyle === "solid_light") {
+            if (st.bgStyle === "architectural_glass") {
+                var baseAg = isLightHex(s) ? "#0b1422" : shadeHex(s, 0.42);
+                var agGrad = ctx.createLinearGradient(0, 0, w, h);
+                agGrad.addColorStop(0, baseAg);
+                agGrad.addColorStop(0.55, shadeHex(p, 0.48));
+                agGrad.addColorStop(1, shadeHex(s, 0.72));
+                ctx.fillStyle = agGrad;
+                ctx.fillRect(0, 0, w, h);
+                // Architectural blueprint grid
+                var agStep = Math.max(32, Math.round(Math.min(w, h) / 11));
+                ctx.strokeStyle = "rgba(255,255,255,0.065)";
+                ctx.lineWidth = Math.max(1, Math.round(agStep / 48));
+                for (var agx = 0; agx <= w; agx += agStep) {
+                    ctx.beginPath(); ctx.moveTo(agx, 0); ctx.lineTo(agx, h); ctx.stroke();
+                }
+                for (var agy = 0; agy <= h; agy += agStep) {
+                    ctx.beginPath(); ctx.moveTo(0, agy); ctx.lineTo(w, agy); ctx.stroke();
+                }
+                // Volumetric corner glows
+                var g1 = ctx.createRadialGradient(w * 0.14, h * 0.18, 0, w * 0.14, h * 0.18, Math.max(w, h) * 0.56);
+                g1.addColorStop(0, withAlpha(p, 0.52));
+                g1.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = g1;
+                ctx.fillRect(0, 0, w, h);
+                var g2 = ctx.createRadialGradient(w * 0.88, h * 0.82, 0, w * 0.88, h * 0.82, Math.max(w, h) * 0.48);
+                g2.addColorStop(0, "rgba(255,255,255,0.16)");
+                g2.addColorStop(1, "rgba(255,255,255,0)");
+                ctx.fillStyle = g2;
+                ctx.fillRect(0, 0, w, h);
+                // Frosted inner glass frame & architectural corner brackets
+                var fp = Math.round(Math.min(w, h) * 0.045);
+                roundRectPath(ctx, fp, fp, w - fp * 2, h - fp * 2, Math.round(Math.min(w, h) * 0.032));
+                ctx.fillStyle = "rgba(255,255,255,0.045)";
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.16)";
+                ctx.lineWidth = Math.max(1.5, Math.round(Math.min(w, h) * 0.0025));
+                ctx.stroke();
+                var bl = Math.round(Math.min(w, h) * 0.06);
+                ctx.strokeStyle = withAlpha(p, 0.85);
+                ctx.lineWidth = Math.max(2.5, Math.round(Math.min(w, h) * 0.005));
+                ctx.beginPath();
+                ctx.moveTo(fp, fp + bl); ctx.lineTo(fp, fp); ctx.lineTo(fp + bl, fp);
+                ctx.moveTo(w - fp - bl, h - fp); ctx.lineTo(w - fp, h - fp); ctx.lineTo(w - fp, h - fp - bl);
+                ctx.stroke();
+            } else if (st.bgStyle === "solid_light") {
                 ctx.fillStyle = "#f8fafc";
                 ctx.fillRect(0, 0, w, h);
                 var step = Math.max(28, Math.round(Math.min(w, h) / 14));
@@ -490,17 +534,22 @@
                 ctx.arc(w * 0.9, h * 0.18, Math.min(w, h) * 0.4, 0, Math.PI * 2);
                 ctx.stroke();
             } else {
-                // Default: gradient
+                // Default: gradient with subtle architectural depth & sheen
                 var lin = ctx.createLinearGradient(0, 0, w, h);
                 lin.addColorStop(0, p);
                 lin.addColorStop(1, s);
                 ctx.fillStyle = lin;
                 ctx.fillRect(0, 0, w, h);
-                var sheen = ctx.createRadialGradient(w * 0.25, h * 0.1, 0, w * 0.25, h * 0.1, Math.max(w, h) * 0.7);
-                sheen.addColorStop(0, "rgba(255,255,255,0.20)");
+                var sheen = ctx.createRadialGradient(w * 0.22, h * 0.12, 0, w * 0.22, h * 0.12, Math.max(w, h) * 0.68);
+                sheen.addColorStop(0, "rgba(255,255,255,0.22)");
                 sheen.addColorStop(1, "rgba(255,255,255,0)");
                 ctx.fillStyle = sheen;
                 ctx.fillRect(0, 0, w, h);
+                var bInset = Math.round(Math.min(w, h) * 0.04);
+                ctx.strokeStyle = "rgba(255,255,255,0.14)";
+                ctx.lineWidth = Math.max(1, Math.round(Math.min(w, h) * 0.002));
+                roundRectPath(ctx, bInset, bInset, w - bInset * 2, h - bInset * 2, Math.round(Math.min(w, h) * 0.025));
+                ctx.stroke();
             }
             ctx.restore();
         }
@@ -725,15 +774,33 @@
                 ctx.font = "500 " + ssSize + 'px "Segoe UI", system-ui, sans-serif';
                 var ssLines = wrapLines(ctx, st.subheadline, leftW * 0.94, 3);
                 var scSize = Math.round(Math.max(14, shSize * 0.34));
+                var eySize = Math.round(Math.max(11, scSize * 0.74));
+                var eyText = companyName ? companyName.toUpperCase() : "";
 
-                var blockH = shLines.length * shSize * 1.14 + ssLines.length * ssSize * 1.32 + (st.cta ? scSize * 2.9 : 0) + (st.urlLabel ? ssSize * 1.6 : 0) + shSize * 0.5;
+                var blockH = (eyText ? eySize * 2.6 : 0) + shLines.length * shSize * 1.14 + ssLines.length * ssSize * 1.32 + (st.cta ? scSize * 2.9 : 0) + (st.urlLabel ? ssSize * 1.6 : 0) + shSize * 0.5;
                 var startY = isTall ? pad * 1.1 : Math.max(pad, Math.round((h - blockH) / 2));
 
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
+                var yCursor = startY;
+                if (eyText) {
+                    ctx.font = "700 " + eySize + 'px "Segoe UI", system-ui, sans-serif';
+                    var ew = Math.min(leftW, Math.round(ctx.measureText(eyText).width + eySize * 1.8));
+                    var eh = Math.round(eySize * 1.9);
+                    roundRectPath(ctx, pad, yCursor, ew, eh, eh / 2);
+                    ctx.fillStyle = isLightBg ? withAlpha(st.primary, 0.12) : "rgba(255,255,255,0.14)";
+                    ctx.fill();
+                    ctx.strokeStyle = isLightBg ? withAlpha(st.primary, 0.35) : "rgba(255,255,255,0.28)";
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.fillStyle = isLightBg ? st.primary : textCol;
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(eyText, pad + eySize * 0.9, yCursor + eh / 2);
+                    ctx.textBaseline = "top";
+                    yCursor += eh + Math.round(eySize * 0.9);
+                }
                 ctx.fillStyle = textCol;
                 ctx.font = "800 " + shSize + 'px "Segoe UI", system-ui, sans-serif';
-                var yCursor = startY;
                 shLines.forEach(function (ln) {
                     ctx.fillText(ln, pad, yCursor);
                     yCursor += Math.round(shSize * 1.14);
@@ -938,10 +1005,58 @@
                 imageToDataUri(st.logoUrl).then(function (dataUri) {
                     var bgDef = "";
                     var bgRect = "";
-                    if (st.bgStyle === "solid_light") {
+                    if (st.bgStyle === "architectural_glass") {
+                var baseAg = isLightHex(s) ? "#0b1422" : shadeHex(s, 0.42);
+                var agGrad = ctx.createLinearGradient(0, 0, w, h);
+                agGrad.addColorStop(0, baseAg);
+                agGrad.addColorStop(0.55, shadeHex(p, 0.48));
+                agGrad.addColorStop(1, shadeHex(s, 0.72));
+                ctx.fillStyle = agGrad;
+                ctx.fillRect(0, 0, w, h);
+                // Architectural blueprint grid
+                var agStep = Math.max(32, Math.round(Math.min(w, h) / 11));
+                ctx.strokeStyle = "rgba(255,255,255,0.065)";
+                ctx.lineWidth = Math.max(1, Math.round(agStep / 48));
+                for (var agx = 0; agx <= w; agx += agStep) {
+                    ctx.beginPath(); ctx.moveTo(agx, 0); ctx.lineTo(agx, h); ctx.stroke();
+                }
+                for (var agy = 0; agy <= h; agy += agStep) {
+                    ctx.beginPath(); ctx.moveTo(0, agy); ctx.lineTo(w, agy); ctx.stroke();
+                }
+                // Volumetric corner glows
+                var g1 = ctx.createRadialGradient(w * 0.14, h * 0.18, 0, w * 0.14, h * 0.18, Math.max(w, h) * 0.56);
+                g1.addColorStop(0, withAlpha(p, 0.52));
+                g1.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = g1;
+                ctx.fillRect(0, 0, w, h);
+                var g2 = ctx.createRadialGradient(w * 0.88, h * 0.82, 0, w * 0.88, h * 0.82, Math.max(w, h) * 0.48);
+                g2.addColorStop(0, "rgba(255,255,255,0.16)");
+                g2.addColorStop(1, "rgba(255,255,255,0)");
+                ctx.fillStyle = g2;
+                ctx.fillRect(0, 0, w, h);
+                // Frosted inner glass frame & architectural corner brackets
+                var fp = Math.round(Math.min(w, h) * 0.045);
+                roundRectPath(ctx, fp, fp, w - fp * 2, h - fp * 2, Math.round(Math.min(w, h) * 0.032));
+                ctx.fillStyle = "rgba(255,255,255,0.045)";
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.16)";
+                ctx.lineWidth = Math.max(1.5, Math.round(Math.min(w, h) * 0.0025));
+                ctx.stroke();
+                var bl = Math.round(Math.min(w, h) * 0.06);
+                ctx.strokeStyle = withAlpha(p, 0.85);
+                ctx.lineWidth = Math.max(2.5, Math.round(Math.min(w, h) * 0.005));
+                ctx.beginPath();
+                ctx.moveTo(fp, fp + bl); ctx.lineTo(fp, fp); ctx.lineTo(fp + bl, fp);
+                ctx.moveTo(w - fp - bl, h - fp); ctx.lineTo(w - fp, h - fp); ctx.lineTo(w - fp, h - fp - bl);
+                ctx.stroke();
+            } else if (st.bgStyle === "solid_light") {
                         bgRect = `<rect width="${w}" height="${h}" fill="#f8fafc"/><rect width="${w}" height="${Math.max(8, Math.round(h * 0.018))}" fill="${st.primary}"/>`;
                     } else if (st.bgStyle === "solid_dark") {
                         bgRect = `<rect width="${w}" height="${h}" fill="${shadeHex(st.secondary, 0.55)}"/><rect y="${h - 10}" width="${w}" height="10" fill="${st.primary}"/>`;
+                    } else if (st.bgStyle === "architectural_glass") {
+                        bgDef = `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${shadeHex(st.secondary, 0.45)}"/><stop offset="55%" stop-color="${shadeHex(st.primary, 0.5)}"/><stop offset="100%" stop-color="${shadeHex(st.secondary, 0.72)}"/></linearGradient>`;
+                        var fpSvg = Math.round(Math.min(w, h) * 0.045);
+                        bgRect = `<rect width="${w}" height="${h}" fill="url(#bg)"/><rect x="${fpSvg}" y="${fpSvg}" width="${w - fpSvg * 2}" height="${h - fpSvg * 2}" rx="20" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>`;
                     } else {
                         bgDef = `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${st.primary}"/><stop offset="100%" stop-color="${st.secondary}"/></linearGradient>`;
                         bgRect = `<rect width="${w}" height="${h}" fill="url(#bg)"/>`;
@@ -1034,14 +1149,18 @@
             };
         }
 
+        function cleanVcard(v) {
+            return String(v || "").replace(/[\x00-\x1f\x7f]+/g, " ").replace(/;/g, "\\;").trim();
+        }
+
         function buildVcard(st) {
-            var lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + (st.name || st.company || "Contact")];
-            if (st.company) lines.push("ORG:" + st.company);
-            if (st.title) lines.push("TITLE:" + st.title);
-            if (st.phone) lines.push("TEL;TYPE=WORK,CELL:" + st.phone);
-            if (st.email) lines.push("EMAIL;TYPE=WORK,INTERNET:" + st.email);
-            if (st.web) lines.push("URL:" + st.web);
-            if (st.address) lines.push("ADR;TYPE=WORK:;;" + st.address.replace(/[\r\n]+/g, ", ") + ";;;;");
+            var lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + (cleanVcard(st.name || st.company) || "Contact")];
+            if (st.company) lines.push("ORG:" + cleanVcard(st.company));
+            if (st.title) lines.push("TITLE:" + cleanVcard(st.title));
+            if (st.phone) lines.push("TEL;TYPE=WORK,CELL:" + cleanVcard(st.phone));
+            if (st.email) lines.push("EMAIL;TYPE=WORK,INTERNET:" + cleanVcard(st.email));
+            if (st.web) lines.push("URL:" + cleanVcard(st.web));
+            if (st.address) lines.push("ADR;TYPE=WORK:;;" + cleanVcard(st.address) + ";;;;");
             lines.push("END:VCARD");
             return lines.join("\r\n") + "\r\n";
         }
@@ -1205,7 +1324,8 @@
                 });
 
                 var rx = leftW + Math.round(pad * 0.72);
-                var rw = w - rx - pad * 0.85;
+                var qrClear = (st.showQr && qrImg) ? Math.round(Math.min(w, h) * 0.21 + 26) : 0;
+                var rw = Math.max(120, w - rx - pad * 0.85 - (qrClear ? Math.round(qrClear * 0.45) : 0));
                 var ry = pad * 1.25;
                 ctx.fillStyle = tc.fg;
                 ctx.font = "700 " + Math.round(Math.min(w, h) * 0.044) + 'px "Segoe UI", system-ui, sans-serif';
@@ -1214,8 +1334,10 @@
                 var fSize = Math.round(Math.min(w, h) * 0.036);
                 ctx.font = "500 " + fSize + 'px "Segoe UI", system-ui, sans-serif';
                 ctx.fillStyle = tc.muted;
+                var maxY = qrClear ? h - pad - Math.round(Math.min(w, h) * 0.24) : h - pad * 0.5;
                 [st.phone, st.email, st.web, st.address].filter(Boolean).forEach(function (item) {
-                    wrapLines(ctx, item, rw, 2).forEach(function (ln) {
+                    var availW = ry >= maxY ? Math.max(100, w - rx - pad * 0.85 - qrClear) : rw;
+                    wrapLines(ctx, item, availW, 2).forEach(function (ln) {
                         ctx.fillText(ln, rx, ry);
                         ry += Math.round(fSize * 1.45);
                     });
@@ -1556,9 +1678,11 @@
                 recipient: val("bk-lh-recipient", "Valued Partner\nCompany Name\nCity, State ZIP"),
                 subject: val("bk-lh-subject", d.subject || ""),
                 body: val("bk-lh-body", d.body || ""),
+                senderName: val("bk-lh-sender-name", d.senderName || ""),
+                senderTitle: val("bk-lh-sender-title", d.senderTitle || ""),
                 footer: val("bk-lh-footer", d.footer || ""),
                 paper: val("bk-lh-paper", d.paper || "letter"),
-                layout: val("bk-lh-layout", d.layout || "classic_top_bar"),
+                layout: val("bk-lh-layout", d.layout || "executive_band"),
                 accent: normalizeHex(val("bk-lh-accent", d.accent || "#059669"), "#059669"),
                 logoUrl: val("bk-lh-logo", d.logo || ""),
                 watermark: chk("bk-lh-watermark", d.watermark === "1"),
@@ -1572,62 +1696,128 @@
 
         function buildLetterheadInnerHtml(st, forPrintDoc) {
             var ac = st.accent;
-            var logo = st.logoUrl ? `<img src="${esc(absUrl(st.logoUrl))}" alt="${esc(st.company)}" style="max-height:54px;max-width:150px;object-fit:contain;display:block;"/>` : "";
-            var mono = `<div style="width:46px;height:46px;border-radius:10px;background:${ac};color:#ffffff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;letter-spacing:0.03em;">${esc(monogram(st.company))}</div>`;
+            var logo = st.logoUrl ? `<img src="${esc(absUrl(st.logoUrl))}" alt="${esc(st.company)}" style="max-height:50px;max-width:155px;object-fit:contain;display:block;"/>` : "";
+            var logoLight = st.logoUrl ? `<img src="${esc(absUrl(st.logoUrl))}" alt="${esc(st.company)}" style="max-height:46px;max-width:150px;object-fit:contain;display:block;background:rgba(255,255,255,0.95);padding:5px 9px;border-radius:8px;"/>` : "";
+            var mono = `<div style="width:46px;height:46px;border-radius:10px;background:${ac};color:#ffffff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;letter-spacing:0.03em;flex:0 0 auto;">${esc(monogram(st.company))}</div>`;
             var contactBits = [st.address, st.phone, st.email, st.web].filter(Boolean).map(esc).join(" &nbsp;&bull;&nbsp; ");
+            var contactStack = [st.address, st.phone, st.email, st.web].filter(Boolean).map(function (x) { return `<div>${esc(x)}</div>`; }).join("");
             var bodyHtml = esc(st.body || "").replace(/\r?\n/g, "<br/>");
             var recHtml = esc(st.recipient || "").replace(/\r?\n/g, "<br/>");
-            var fontFam = st.layout === "minimal_serif" ? 'Georgia, "Times New Roman", serif' : '"Segoe UI", system-ui, Arial, sans-serif';
+            // IMPORTANT: single quotes inside fontFam so HTML style="..." attribute NEVER breaks!
+            var fontFam = st.layout === "minimal_serif" ? "Georgia, 'Times New Roman', serif" : "'Segoe UI', system-ui, Arial, sans-serif";
+
+            var wmHtml = st.watermark
+                ? `<div style="position:absolute;top:52%;left:50%;transform:translate(-50%,-50%) rotate(-32deg);font-size:56px;font-weight:800;letter-spacing:0.08em;color:${ac};opacity:0.06;white-space:nowrap;pointer-events:none;user-select:none;text-transform:uppercase;z-index:0;">${esc(st.company)}</div>`
+                : "";
+
+            var metaBox = (st.recipient || st.subject)
+                ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid ${ac};border-radius:6px;padding:12px 16px;margin-bottom:22px;">`
+                    + (st.recipient ? `<div style="font-size:11.5px;color:#0f172a;line-height:1.5;margin-bottom:${st.subject ? "8px" : "0"};"><span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;display:block;margin-bottom:2px;">To</span>${recHtml}</div>` : "")
+                    + (st.subject ? `<div style="font-size:13.5px;font-weight:800;color:#0f172a;"><span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#64748b;display:block;margin-bottom:2px;">Subject</span>RE: ${esc(st.subject)}</div>` : "")
+                    + `</div>`
+                : "";
+
+            var sigHtml = (st.senderName || st.senderTitle)
+                ? `<div style="margin-top:28px;padding-top:10px;">`
+                    + `<div style="font-size:12px;color:#475569;margin-bottom:22px;">Sincerely,</div>`
+                    + `<div style="width:160px;border-top:2px solid ${ac};margin-bottom:8px;"></div>`
+                    + (st.senderName ? `<div style="font-size:13.5px;font-weight:800;color:#0f172a;">${esc(st.senderName)}</div>` : "")
+                    + (st.senderTitle ? `<div style="font-size:11px;color:#64748b;">${esc(st.senderTitle)}</div>` : "")
+                    + `</div>`
+                : "";
+
+            var footerHtml = `<div style="margin-top:36px;padding-top:14px;border-top:2px solid ${ac};font-size:9.5px;color:#64748b;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;line-height:1.5;">`
+                + `<span style="font-weight:600;color:#475569;">${esc(st.footer || st.company)}</span>`
+                + `<span>${contactBits}</span>`
+                + `</div>`;
+
+            var minH = forPrintDoc ? "100%" : "740px";
+            var contentCore = `<div style="flex:1;">`
+                + (st.date ? `<div style="font-size:11.5px;color:#64748b;margin-bottom:16px;font-weight:600;">${esc(st.date)}</div>` : "")
+                + metaBox
+                + `<div style="font-size:12.5px;color:#1e293b;line-height:1.7;">${bodyHtml}</div>`
+                + sigHtml
+                + `</div>`;
+
+            if (st.layout === "executive_band") {
+                return `<div class="bk-lh-inner" style="position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;min-height:${minH};display:flex;flex-direction:column;background:#ffffff;color:#0f172a;font-family:${fontFam};">`
+                    + wmHtml
+                    + `<div style="position:relative;z-index:1;background:linear-gradient(135deg,#0f172a 0%,${ac} 100%);padding:30px 48px;color:#ffffff;display:flex;justify-content:space-between;align-items:center;gap:20px;">`
+                    + `<div style="display:flex;align-items:center;gap:14px;min-width:0;">${logoLight || mono}<div><div style="font-size:21px;font-weight:800;color:#ffffff;line-height:1.15;">${esc(st.company)}</div>`
+                    + (st.tagline ? `<div style="font-size:11px;color:rgba(255,255,255,0.88);margin-top:3px;font-weight:500;">${esc(st.tagline)}</div>` : "")
+                    + `</div></div>`
+                    + `<div style="text-align:right;font-size:10px;color:rgba(255,255,255,0.92);line-height:1.55;flex:0 0 auto;">${contactStack}</div>`
+                    + `</div>`
+                    + `<div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:36px 48px 40px 48px;">${contentCore}${footerHtml}</div>`
+                    + `</div>`;
+            }
+
+            if (st.layout === "architectural_rail") {
+                return `<div class="bk-lh-inner" style="position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;min-height:${minH};display:flex;flex-direction:row;background:#ffffff;color:#0f172a;font-family:${fontFam};">`
+                    + wmHtml
+                    + `<div style="position:relative;z-index:1;width:205px;flex:0 0 205px;background:#0f172a;color:#f8fafc;border-right:5px solid ${ac};padding:36px 22px;display:flex;flex-direction:column;gap:16px;">`
+                    + (logoLight || mono)
+                    + `<div><div style="font-size:16px;font-weight:800;color:#ffffff;line-height:1.25;">${esc(st.company)}</div>`
+                    + (st.tagline ? `<div style="font-size:10.5px;color:${ac};font-weight:600;margin-top:5px;">${esc(st.tagline)}</div>` : "")
+                    + `</div>`
+                    + `<div style="height:1px;background:rgba(255,255,255,0.16);"></div>`
+                    + `<div style="font-size:10px;color:#cbd5e1;line-height:1.6;"><div style="font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:#94a3b8;margin-bottom:6px;">Contact</div>${contactStack}</div>`
+                    + `</div>`
+                    + `<div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:40px 42px 36px 38px;">${contentCore}`
+                    + `<div style="margin-top:32px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:9.5px;color:#64748b;">${esc(st.footer || st.company)}</div></div>`
+                    + `</div>`;
+            }
+
+            if (st.layout === "corner_frame") {
+                return `<div class="bk-lh-inner" style="position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;min-height:${minH};display:flex;flex-direction:column;background:#ffffff;color:#0f172a;font-family:${fontFam};">`
+                    + `<div style="height:6px;background:linear-gradient(90deg,${ac} 0%,#0f172a 100%);width:100%;flex:0 0 6px;"></div>`
+                    + wmHtml
+                    + `<div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:40px 48px 40px 48px;">`
+                    + `<div>`
+                    + `<div style="border-top:3px solid ${ac};border-right:3px solid ${ac};padding:18px 20px 18px 0;margin-bottom:26px;display:flex;justify-content:space-between;align-items:center;gap:16px;">`
+                    + `<div style="display:flex;align-items:center;gap:12px;">${logo || mono}<div><div style="font-size:21px;font-weight:800;color:#0f172a;line-height:1.15;">${esc(st.company)}</div>`
+                    + (st.tagline ? `<div style="font-size:11px;color:${ac};font-weight:600;margin-top:2px;">${esc(st.tagline)}</div>` : "")
+                    + `</div></div>`
+                    + `<div style="text-align:right;font-size:10px;color:#475569;line-height:1.5;">${contactStack}</div></div>`
+                    + contentCore + `</div>${footerHtml}</div></div>`;
+            }
 
             var headerHtml = "";
             if (st.layout === "executive_split_header") {
-                headerHtml = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:3px solid ${ac};margin-bottom:24px;">`
+                headerHtml = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:2.5px solid ${ac};margin-bottom:26px;">`
                     + `<div style="display:flex;align-items:center;gap:12px;">${logo || mono}<div><div style="font-size:20px;font-weight:800;color:#0f172a;line-height:1.15;">${esc(st.company)}</div>`
-                    + (st.tagline ? `<div style="font-size:11.5px;color:${ac};font-weight:600;margin-top:2px;">${esc(st.tagline)}</div>` : "")
+                    + (st.tagline ? `<div style="font-size:11px;color:${ac};font-weight:600;margin-top:2px;">${esc(st.tagline)}</div>` : "")
                     + `</div></div>`
-                    + `<div style="text-align:right;font-size:10.5px;color:#475569;line-height:1.5;">`
-                    + [st.address, st.phone, st.email, st.web].filter(Boolean).map(function (x) { return `<div>${esc(x)}</div>`; }).join("")
-                    + `</div></div>`;
+                    + `<div style="text-align:right;font-size:10px;color:#475569;line-height:1.5;">${contactStack}</div></div>`;
             } else if (st.layout === "left_accent_stripe") {
-                headerHtml = `<div style="display:flex;align-items:center;gap:14px;padding:6px 0 16px;border-bottom:1px solid #cbd5e1;margin-bottom:24px;">`
+                headerHtml = `<div style="display:flex;align-items:center;gap:14px;padding:4px 0 18px;border-bottom:1px solid #cbd5e1;margin-bottom:24px;">`
                     + `${logo || mono}`
                     + `<div><div style="font-size:21px;font-weight:800;color:#0f172a;line-height:1.15;">${esc(st.company)}</div>`
-                    + (st.tagline ? `<div style="font-size:11.5px;color:${ac};font-weight:600;margin-top:2px;">${esc(st.tagline)}</div>` : "")
-                    + `<div style="font-size:10.5px;color:#64748b;margin-top:4px;">${contactBits}</div></div></div>`;
+                    + (st.tagline ? `<div style="font-size:11px;color:${ac};font-weight:600;margin-top:2px;">${esc(st.tagline)}</div>` : "")
+                    + `<div style="font-size:10px;color:#64748b;margin-top:4px;">${contactBits}</div></div></div>`;
             } else if (st.layout === "minimal_serif") {
-                headerHtml = `<div style="text-align:center;padding-bottom:16px;border-bottom:1.5px solid #0f172a;margin-bottom:26px;">`
-                    + (logo ? `<div style="display:flex;justify-content:center;margin-bottom:8px;">${logo}</div>` : "")
+                headerHtml = `<div style="text-align:center;padding-bottom:18px;border-bottom:3px double #0f172a;margin-bottom:26px;">`
+                    + (logo ? `<div style="display:flex;justify-content:center;margin-bottom:10px;">${logo}</div>` : "")
                     + `<div style="font-size:24px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#0f172a;">${esc(st.company)}</div>`
-                    + (st.tagline ? `<div style="font-size:12px;font-style:italic;color:${ac};margin-top:3px;">${esc(st.tagline)}</div>` : "")
+                    + (st.tagline ? `<div style="font-size:11.5px;font-style:italic;color:${ac};margin-top:3px;">${esc(st.tagline)}</div>` : "")
                     + `<div style="font-size:10px;color:#475569;margin-top:8px;letter-spacing:0.03em;">${contactBits}</div></div>`;
             } else {
-                // classic_top_bar
-                headerHtml = `<div style="background:${ac};height:10px;margin:-44px -48px 26px -48px;"></div>`
-                    + `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid #cbd5e1;margin-bottom:24px;">`
+                // classic_top_bar (top bar rendered as sibling outside padded wrapper)
+                headerHtml = `<div style="display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1.5px solid #cbd5e1;margin-bottom:24px;">`
                     + `<div style="display:flex;align-items:center;gap:12px;">${logo || mono}<div><div style="font-size:20px;font-weight:800;color:#0f172a;">${esc(st.company)}</div>`
-                    + (st.tagline ? `<div style="font-size:11.5px;color:${ac};font-weight:600;">${esc(st.tagline)}</div>` : "")
+                    + (st.tagline ? `<div style="font-size:11px;color:${ac};font-weight:600;">${esc(st.tagline)}</div>` : "")
                     + `</div></div>`
-                    + `<div style="text-align:right;font-size:10.5px;color:#64748b;line-height:1.45;">${st.phone ? esc(st.phone) + "<br/>" : ""}${st.email ? esc(st.email) : ""}</div></div>`;
+                    + `<div style="text-align:right;font-size:10px;color:#64748b;line-height:1.5;">${contactStack}</div></div>`;
             }
 
+            var topBar = st.layout === "classic_top_bar" ? `<div style="background:${ac};height:10px;width:100%;flex:0 0 10px;"></div>` : "";
             var leftStripeStyle = st.layout === "left_accent_stripe" ? `border-left:10px solid ${ac};` : "";
-            var wmHtml = st.watermark
-                ? `<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-32deg);font-size:58px;font-weight:800;letter-spacing:0.08em;color:${ac};opacity:0.07;white-space:nowrap;pointer-events:none;user-select:none;text-transform:uppercase;">${esc(st.company)}</div>`
-                : "";
-
-            var padStyle = forPrintDoc ? "padding:44px 48px;" : "padding:44px 48px;";
-            return `<div class="bk-lh-inner" style="position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;min-height:${forPrintDoc ? "100%" : "620px"};display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;color:#0f172a;font-family:${fontFam};${padStyle}${leftStripeStyle}">`
+            return `<div class="bk-lh-inner" style="position:relative;overflow:hidden;box-sizing:border-box;width:100%;height:100%;min-height:${minH};display:flex;flex-direction:column;background:#ffffff;color:#0f172a;font-family:${fontFam};${leftStripeStyle}">`
+                + topBar
                 + wmHtml
-                + `<div style="position:relative;z-index:1;">`
-                + headerHtml
-                + (st.date ? `<div style="font-size:12px;color:#475569;margin-bottom:16px;">${esc(st.date)}</div>` : "")
-                + (st.recipient ? `<div style="font-size:12.5px;color:#0f172a;line-height:1.5;margin-bottom:18px;">${recHtml}</div>` : "")
-                + (st.subject ? `<div style="font-size:13.5px;font-weight:700;color:#0f172a;border-left:3px solid ${ac};padding-left:10px;margin-bottom:16px;">RE: ${esc(st.subject)}</div>` : "")
-                + `<div style="font-size:12.5px;color:#1e293b;line-height:1.68;">${bodyHtml}</div>`
-                + `</div>`
-                + `<div style="position:relative;z-index:1;margin-top:36px;padding-top:12px;border-top:1px solid #cbd5e1;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">`
-                + `<span>${esc(st.footer || st.company)}</span>`
-                + `<span>${contactBits}</span>`
+                + `<div style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:42px 48px 40px 48px;">`
+                + `<div>${headerHtml}${contentCore}</div>`
+                + footerHtml
                 + `</div></div>`;
         }
 
@@ -1679,9 +1869,11 @@
             setV("bk-lh-web", d.web || "");
             setV("bk-lh-subject", d.subject || "");
             setV("bk-lh-body", d.body || "");
+            setV("bk-lh-sender-name", d.senderName || "");
+            setV("bk-lh-sender-title", d.senderTitle || "");
             setV("bk-lh-footer", d.footer || "");
             setV("bk-lh-paper", d.paper || "letter");
-            setV("bk-lh-layout", d.layout || "classic_top_bar");
+            setV("bk-lh-layout", d.layout || "executive_band");
             setV("bk-lh-accent", normalizeHex(d.accent || "#059669"));
             setV("bk-lh-logo", d.logo || "");
             setC("bk-lh-watermark", d.watermark || "0");
@@ -1695,7 +1887,7 @@
 
         presetBtns.forEach(function (b) { b.addEventListener("click", function () { applyPreset(b); }); });
         ["bk-lh-company", "bk-lh-tagline", "bk-lh-address", "bk-lh-phone", "bk-lh-email", "bk-lh-web",
-         "bk-lh-date", "bk-lh-recipient", "bk-lh-subject", "bk-lh-body", "bk-lh-footer",
+         "bk-lh-date", "bk-lh-recipient", "bk-lh-subject", "bk-lh-body", "bk-lh-sender-name", "bk-lh-sender-title", "bk-lh-footer",
          "bk-lh-paper", "bk-lh-layout", "bk-lh-accent", "bk-lh-logo", "bk-lh-watermark"].forEach(function (id) {
             var n = el(id);
             if (n) { n.addEventListener("input", refreshLetterhead); n.addEventListener("change", refreshLetterhead); }
@@ -1737,23 +1929,32 @@
             dlDocBtn.addEventListener("click", function () {
                 var st = getState();
                 var ac = st.accent;
+                var logoTag = st.logoUrl ? `<img src="${esc(absUrl(st.logoUrl))}" alt="${esc(st.company)}" style="max-height:42pt;max-width:130pt;margin-bottom:6pt;display:block;"/>` : "";
                 var contactLine = [st.address, st.phone, st.email, st.web].filter(Boolean).map(esc).join(" | ");
                 var bodyHtml = esc(st.body || "").replace(/\r?\n/g, "<br/>");
                 var recHtml = esc(st.recipient || "").replace(/\r?\n/g, "<br/>");
+                var headerBg = st.layout === "executive_band" ? "#0f172a" : "#ffffff";
+                var headerFg = st.layout === "executive_band" ? "#ffffff" : "#0f172a";
+                var headerSub = st.layout === "executive_band" ? "#e2e8f0" : ac;
+                var contactFg = st.layout === "executive_band" ? "#f1f5f9" : "#475569";
+                var fontFam = st.layout === "minimal_serif" ? "Georgia, 'Times New Roman', serif" : "'Segoe UI', Arial, sans-serif";
+                var sigBlock = (st.senderName || st.senderTitle)
+                    ? `<p style="margin-top:24pt;">Sincerely,</p><p style="margin-top:20pt;border-top:1.5pt solid ${ac};width:150pt;padding-top:6pt;"><strong>${esc(st.senderName)}</strong>${st.senderTitle ? `<br/><span style="color:#64748b;font-size:9.5pt;">${esc(st.senderTitle)}</span>` : ""}</p>`
+                    : "";
                 var wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
                     + `<head><meta charset="utf-8"><title>${esc(st.subject || st.company)}</title>`
-                    + `<style>body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;font-size:11pt;line-height:1.5;}h1{margin:0;font-size:18pt;color:#0f172a;}.bar{background:${ac};height:8pt;margin-bottom:16pt;}</style></head><body>`
-                    + `<div class="bar"></div>`
-                    + `<table width="100%" style="border-bottom:2pt solid ${ac};padding-bottom:10pt;margin-bottom:18pt;"><tr>`
-                    + `<td><h1>${esc(st.company)}</h1>${st.tagline ? `<div style="color:${ac};font-weight:bold;font-size:9.5pt;">${esc(st.tagline)}</div>` : ""}</td>`
-                    + `<td align="right" style="font-size:8.5pt;color:#475569;">${st.phone ? esc(st.phone) + "<br/>" : ""}${st.email ? esc(st.email) + "<br/>" : ""}${st.web ? esc(st.web) : ""}</td>`
+                    + `<style>@page{margin:0.75in;}body{font-family:${fontFam};color:#0f172a;font-size:11pt;line-height:1.55;}h1{margin:0;font-size:18pt;color:${headerFg};}</style></head><body>`
+                    + `<table width="100%" cellpadding="12" cellspacing="0" style="background:${headerBg};border-bottom:3pt solid ${ac};margin-bottom:18pt;"><tr>`
+                    + `<td valign="middle">${logoTag}<h1>${esc(st.company)}</h1>${st.tagline ? `<div style="color:${headerSub};font-weight:bold;font-size:9.5pt;">${esc(st.tagline)}</div>` : ""}</td>`
+                    + `<td valign="middle" align="right" style="font-size:8.5pt;color:${contactFg};line-height:1.5;">${st.address ? esc(st.address) + "<br/>" : ""}${st.phone ? esc(st.phone) + "<br/>" : ""}${st.email ? esc(st.email) + "<br/>" : ""}${st.web ? esc(st.web) : ""}</td>`
                     + `</tr></table>`
                     + (st.date ? `<p style="color:#475569;font-size:10pt;">${esc(st.date)}</p>` : "")
                     + (st.recipient ? `<p>${recHtml}</p>` : "")
-                    + (st.subject ? `<p style="font-weight:bold;border-left:3pt solid ${ac};padding-left:8pt;">RE: ${esc(st.subject)}</p>` : "")
+                    + (st.subject ? `<p style="font-weight:bold;border-left:3pt solid ${ac};padding:6pt 10pt;background:#f8fafc;">RE: ${esc(st.subject)}</p>` : "")
                     + `<p>${bodyHtml}</p>`
-                    + `<hr style="border:0;border-top:1pt solid #cbd5e1;margin-top:36pt;"/>`
-                    + `<p style="font-size:8pt;color:#64748b;">${esc(st.footer || st.company)}${contactLine ? " — " + contactLine : ""}</p>`
+                    + sigBlock
+                    + `<hr style="border:0;border-top:1.5pt solid ${ac};margin-top:34pt;"/>`
+                    + `<p style="font-size:8pt;color:#64748b;text-align:center;">${esc(st.footer || st.company)}${contactLine ? " — " + contactLine : ""}</p>`
                     + `</body></html>`;
                 downloadBlob(new Blob(["\ufeff" + wordHtml], { type: "application/msword" }), safeSlug(st.company + "_" + st.presetName, "letterhead") + ".doc");
                 showToast("Downloaded Word (.doc) letterhead!");
