@@ -257,7 +257,11 @@
                         </page>
                     </notebook>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -302,7 +306,7 @@
                 <field name="download_count"/>
                 <field name="state"/>
                 <templates>
-                    <t t-name="card">
+                    <t t-name="kanban-box">
                         <div class="d-flex justify-content-between align-items-start mb-1">
                             <strong class="o_kanban_record_title"><field name="name"/></strong>
                             <span class="badge text-bg-success" t-if="record.state.raw_value == 'approved'">Approved</span>
@@ -375,7 +379,11 @@
                     </group>
                     <field name="description" placeholder="Short description displayed on the portal card..."/>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -820,6 +828,8 @@
                         <field name="default_recipient"/>
                         <field name="default_subject"/>
                         <field name="default_body"/>
+                        <field name="default_sender_name" placeholder="e.g. Alex Morgan"/>
+                        <field name="default_sender_title" placeholder="e.g. Operations Director"/>
                     </group>
                 </sheet>
             </form>
@@ -966,7 +976,11 @@
                     </group>
                     <field name="notes"/>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>

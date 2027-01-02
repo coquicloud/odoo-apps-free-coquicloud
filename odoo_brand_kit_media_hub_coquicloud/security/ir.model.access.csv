@@ -6,11 +6,12 @@ access_brand_kit_color_user,brand.kit.color.user,model_brand_kit_color,base.grou
 access_brand_kit_font_user,brand.kit.font.user,model_brand_kit_font,base.group_user,1,1,1,1
 access_brand_kit_copy_user,brand.kit.copy.user,model_brand_kit_copy,base.group_user,1,1,1,1
 access_brand_kit_signature_user,brand.kit.signature.user,model_brand_kit_signature,base.group_user,1,1,1,1
-access_brand_kit_download_log_user,brand.kit.download.log.user,model_brand_kit_download_log,base.group_user,1,1,1,1
-access_brand_kit_request_user,brand.kit.request.user,model_brand_kit_request,base.group_user,1,1,1,1
-access_brand_kit_info_wizard_user,brand.kit.info.wizard.user,model_brand_kit_info_wizard,base.group_user,1,1,1,1
 access_brand_kit_banner_preset_user,brand.kit.banner.preset.user,model_brand_kit_banner_preset,base.group_user,1,1,1,1
 access_brand_kit_card_template_user,brand.kit.card.template.user,model_brand_kit_card_template,base.group_user,1,1,1,1
 access_brand_kit_letterhead_user,brand.kit.letterhead.user,model_brand_kit_letterhead,base.group_user,1,1,1,1
 access_brand_kit_guideline_rule_user,brand.kit.guideline.rule.user,model_brand_kit_guideline_rule,base.group_user,1,1,1,1
+access_brand_kit_download_log_user,brand.kit.download.log.user,model_brand_kit_download_log,base.group_user,1,0,0,0
+access_brand_kit_download_log_admin,brand.kit.download.log.admin,model_brand_kit_download_log,base.group_system,1,1,1,1
+access_brand_kit_request_user,brand.kit.request.user,model_brand_kit_request,base.group_user,1,1,1,1
+access_brand_kit_info_wizard_user,brand.kit.info.wizard.user,model_brand_kit_info_wizard,base.group_user,1,1,1,1
 access_coqui_hub_brand_kit_media_hub,coqui.hub.brand_kit_media_hub user,model_coqui_hub_brand_kit_media_hub,base.group_user,1,1,1,1

@@ -153,7 +153,7 @@
                 </nav>
 
                 <!-- Main Panels -->
-                <main class="bk-container bk-main">
+                <div class="bk-container bk-main">
                     <!-- Dynamic Category Asset Tabs -->
                     <t t-foreach="asset_tabs" t-as="tab">
                         <section t-attf-id="bk-panel-cat-#{tab['category'].code}"
@@ -332,7 +332,7 @@
                                         <div class="bk-card-body">
                                             <div class="bk-chips"><span class="bk-chip sky"><t t-out="fn.role"/></span><span class="bk-chip" t-if="fn.weights">Weights: <t t-out="fn.weights"/></span></div>
                                             <h3 class="bk-card-title"><t t-out="fn.name"/></h3>
-                                            <div class="bk-specimen" t-attf-style="font-family:#{fn.font_family_css};"><t t-out="fn.specimen_text"/></div>
+                                            <div class="bk-specimen" t-attf-style="font-family:#{fn.safe_font_family_css};"><t t-out="fn.specimen_text"/></div>
                                             <p class="bk-card-desc" t-if="fn.usage_notes"><t t-out="fn.usage_notes"/></p>
                                             <div class="bk-actions">
                                                 <button type="button" class="bk-btn bk-btn-secondary bk-copy-text" t-att-data-text="fn.font_family_css">Copy CSS Family</button>
@@ -432,6 +432,7 @@
                                 </label>
                                 <label>Background Style
                                     <select id="bk-bn-bg">
+                                        <option value="architectural_glass">Architectural Glass</option>
                                         <option value="gradient">Gradient</option>
                                         <option value="mesh_glow">Mesh Glow</option>
                                         <option value="geometric_grid">Geometric Grid</option>
@@ -660,6 +661,8 @@
                                         t-att-data-web="lh.website_url or default_company_website or ''"
                                         t-att-data-subject="lh.default_subject or ''"
                                         t-att-data-body="lh.default_body or ''"
+                                        t-att-data-sender-name="lh.default_sender_name or ''"
+                                        t-att-data-sender-title="lh.default_sender_title or ''"
                                         t-att-data-footer="lh.legal_footer or kit.footer_attribution or kit.company_id.name"
                                         t-att-data-paper="lh.paper_size or 'letter'"
                                         t-att-data-layout="lh.layout_style or 'classic_top_bar'"
@@ -696,6 +699,8 @@
                                 <label>Recipient<input type="text" id="bk-lh-recipient" t-att-value="letterheads[0].default_recipient or 'Valued Partner'"/></label>
                                 <label class="bk-studio-span-2">Subject<input type="text" id="bk-lh-subject" t-att-value="letterheads[0].default_subject or ''"/></label>
                                 <label class="bk-studio-span-2">Document Body<textarea id="bk-lh-body" rows="5"><t t-out="letterheads[0].default_body or ''"/></textarea></label>
+                                <label>Signer Name<input type="text" id="bk-lh-sender-name" t-att-value="letterheads[0].default_sender_name or ''" placeholder="e.g. Executive Team"/></label>
+                                <label>Signer Title<input type="text" id="bk-lh-sender-title" t-att-value="letterheads[0].default_sender_title or ''" placeholder="e.g. Operations Director"/></label>
                                 <label class="bk-studio-span-2">Legal Footer<input type="text" id="bk-lh-footer" t-att-value="letterheads[0].legal_footer or kit.footer_attribution or kit.company_id.name"/></label>
                             </div>
 
@@ -708,10 +713,13 @@
                                 </label>
                                 <label>Layout Style
                                     <select id="bk-lh-layout">
-                                        <option value="classic_top_bar">Classic Top Bar</option>
-                                        <option value="left_accent_stripe">Left Accent Stripe</option>
+                                        <option value="executive_band">Executive Header Band</option>
+                                        <option value="architectural_rail">Architectural Left Rail</option>
                                         <option value="executive_split_header">Executive Split Header</option>
-                                        <option value="minimal_serif">Minimal Serif</option>
+                                        <option value="classic_top_bar">Classic Top Bar</option>
+                                        <option value="minimal_serif">Formal Boardroom Serif</option>
+                                        <option value="corner_frame">Modern Geometric Corner</option>
+                                        <option value="left_accent_stripe">Left Accent Stripe (Classic)</option>
                                     </select>
                                 </label>
                                 <label>Accent Color<input type="color" id="bk-lh-accent" t-att-value="letterheads[0].accent_color or secondary_hex or '#059669'"/></label>
@@ -908,7 +916,7 @@
                         <div t-else="">Powered by <strong><t t-out="kit.company_id.name"/></strong></div>
                         <div t-if="show_attr">Open-Source Brand Kit &amp; Media Hub (LGPL-3)</div>
                     </footer>
-                </main>
+                </div>
                 <div id="bk-toast" class="bk-toast" role="status" aria-live="polite"/>
             </div>
         </t>
@@ -983,7 +991,7 @@
                             <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:4px;">
                                 <t t-out="fn.role"/> &#8226; <t t-out="fn.name"/> <t t-if="fn.weights"> (Weights: <t t-out="fn.weights"/>)</t>
                             </div>
-                            <div t-attf-style="font-family:#{fn.font_family_css};font-size:20px;margin:4px 0;"><t t-out="fn.specimen_text"/></div>
+                            <div t-attf-style="font-family:#{fn.safe_font_family_css};font-size:20px;margin:4px 0;"><t t-out="fn.specimen_text"/></div>
                             <div style="font-size:11.5px;color:#475569;"><code><t t-out="fn.font_family_css"/></code></div>
                             <div t-if="fn.usage_notes" style="font-size:12px;color:#334155;margin-top:4px;"><t t-out="fn.usage_notes"/></div>
                         </div>
@@ -1066,7 +1074,7 @@
     </template>
 
     <template id="snippets_brand_kit" inherit_id="website.snippets" name="Brand Kit Snippets">
-        <xpath expr="//snippets[@id='snippet_groups']" position="inside">
+        <xpath expr="//div[@id='snippet_structure']/div[hasclass('o_panel_body')]" position="inside">
             <t snippet-group="brand_kit" t-snippet="odoo_brand_kit_media_hub_coquicloud.s_brand_kit_spotlight" string="Brand Kit Spotlight" t-thumbnail="/odoo_brand_kit_media_hub_coquicloud/static/description/icon_tile.png"/>
         </xpath>
     </template>

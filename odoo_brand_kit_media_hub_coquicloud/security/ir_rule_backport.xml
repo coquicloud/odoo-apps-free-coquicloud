@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Auto-generated from Odoo 20 security/ir.access.csv domain rules -->
+    <record id="rule_bp_brand_kit_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit multi-company</field>
+        <field name="model_id" ref="model_brand_kit"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_asset_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Asset multi-company</field>
+        <field name="model_id" ref="model_brand_kit_asset"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_color_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Color multi-company</field>
+        <field name="model_id" ref="model_brand_kit_color"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_font_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Font multi-company</field>
+        <field name="model_id" ref="model_brand_kit_font"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_copy_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Copy multi-company</field>
+        <field name="model_id" ref="model_brand_kit_copy"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_signature_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Signature multi-company</field>
+        <field name="model_id" ref="model_brand_kit_signature"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_banner_preset_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Banner Preset multi-company</field>
+        <field name="model_id" ref="model_brand_kit_banner_preset"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_card_template_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Card Template multi-company</field>
+        <field name="model_id" ref="model_brand_kit_card_template"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_letterhead_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Letterhead multi-company</field>
+        <field name="model_id" ref="model_brand_kit_letterhead"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_guideline_rule_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Guideline Rule multi-company</field>
+        <field name="model_id" ref="model_brand_kit_guideline_rule"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_download_log_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Download Log multi-company</field>
+        <field name="model_id" ref="model_brand_kit_download_log"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+    <record id="rule_bp_brand_kit_request_comp_rule" model="ir.rule">
+        <field name="name">Brand Kit Request multi-company</field>
+        <field name="model_id" ref="model_brand_kit_request"/>
+        <field name="domain_force">['|', ('kit_id.company_id', '=', False), ('kit_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+</odoo>
