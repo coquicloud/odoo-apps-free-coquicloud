@@ -1,5 +1,11 @@
 # Changelog
 
+## [20.0.3.4.1] — 2027-01-01
+
+- Verified multi-version support for Odoo 17.0, 18.0, 19.0, and 20.0 (Community & Enterprise).
+- Refreshed light commercial documentation (`static/description/index.html`, `README.md`, `doc/index.rst`) with full AST menu, button, settings, and route coverage.
+- Standardized **Coqui Cloud Dev Co.** vendor metadata with evergreen license badges (zero baked-in prices).
+
 ## [20.0.3.4.0] — 2027-01-01
 
 - **100% Zero-Hardcode UI Labels & Copy:** Exposed every remaining visible label, placeholder, button, section heading, access-denied message, Day/Night label, and footer badge as editable `translate=True` fields on `brand.kit` (`Portal Labels & Controls` tab) plus an optional `ui_labels_json` dictionary for granular micro-label overrides.
