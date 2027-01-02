@@ -35,7 +35,7 @@
     color: var(--bk-text) !important;
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     min-height: 82vh;
-    padding-bottom: 56px;
+    padding-bottom: 96px;
 }
 
 /* Explicit DAY mode — 2026 Crisp Stripe/Linear Light Surface */
