@@ -594,6 +594,7 @@ class BrandKitLetterhead(models.Model):
         )
 
     def action_apply_to_company_reports(self):
+        """Effects: write, message_post; Client action 'display_notification'."""
         self.ensure_one()
         company = self.kit_id.company_id.sudo()
         vals = {}
