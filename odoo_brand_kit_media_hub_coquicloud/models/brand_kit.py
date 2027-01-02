@@ -3,6 +3,7 @@ import base64
 import colorsys
 import hmac
 import html
+import json
 import os
 import re
 import uuid
@@ -264,6 +265,49 @@ class BrandKit(models.Model):
         translate=True,
     )
     allow_design_tokens = fields.Boolean(default=True, string='Expose Design Tokens & Brand Book')
+
+    # Complete zero-hardcode micro-label & portal copy fields (v3.4.0)
+    search_placeholder = fields.Char(default='Search assets, tags, colors...', translate=True)
+    brand_book_button_label = fields.Char(default='Brand Book', translate=True)
+    tokens_css_button_label = fields.Char(default='Tokens CSS', translate=True)
+    day_mode_label = fields.Char(default='Day Mode', translate=True)
+    night_mode_label = fields.Char(default='Night Mode', translate=True)
+    download_button_label = fields.Char(default='Download', translate=True)
+    copy_url_button_label = fields.Char(default='Copy URL', translate=True)
+    toggle_bg_button_label = fields.Char(default='Toggle Bg', translate=True)
+    footer_badge_text = fields.Char(default='Open-Source Brand Kit & Media Hub (LGPL-3)', translate=True)
+    access_denied_title = fields.Char(default='Private Brand Kit', translate=True)
+    access_denied_message = fields.Text(
+        default='This brand kit is protected. Please use the private share link provided by your contact or sign in with an authorized account.',
+        translate=True,
+    )
+    palette_section_heading = fields.Char(default='Official Color Palette', translate=True)
+    wcag_section_heading = fields.Char(default='Interactive WCAG 2.1 Contrast Pair Checker', translate=True)
+    tokens_section_heading = fields.Char(default='Design Tokens & Printable Brand Book', translate=True)
+    rules_section_heading = fields.Char(default="Brand Do's & Don'ts", translate=True)
+    fonts_section_heading = fields.Char(default='Typography Rules', translate=True)
+    copy_section_heading = fields.Char(default='Approved Brand Copy', translate=True)
+    sig_preview_eyebrow = fields.Char(default='Live Inbox Preview', translate=True)
+    sig_preview_hint = fields.Char(default='MSO-safe tables • Outlook, Gmail & Apple Mail ready', translate=True)
+    ui_labels_json = fields.Text(
+        default='{}',
+        string='Advanced UI Label Overrides (JSON)',
+        help='Optional JSON dictionary overriding any micro-label key (buttons, placeholders, modal copy, stat pills, or Brand Book headings). Example: {"submit_request": "Send Message", "stat_assets": "Files"}.',
+    )
+
+    def ui_label(self, key, default=''):
+        self.ensure_one()
+        raw = (self.ui_labels_json or '').strip()
+        if raw and raw != '{}':
+            try:
+                data = json.loads(raw)
+                if isinstance(data, dict):
+                    val = data.get(key)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+            except Exception:
+                pass
+        return default
 
     asset_ids = fields.One2many('brand.kit.asset', 'kit_id', string='Media Assets')
     color_ids = fields.One2many('brand.kit.color', 'kit_id', string='Color Swatches')

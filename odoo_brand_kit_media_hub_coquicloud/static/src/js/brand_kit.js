@@ -24,13 +24,15 @@
 
         // Day / Night Mode Switcher (persisted per kit slug)
         const modeBtn = document.getElementById("bk-theme-toggle");
+        const dayLbl = (modeBtn && modeBtn.dataset.dayLabel) ? modeBtn.dataset.dayLabel : "Day Mode";
+        const nightLbl = (modeBtn && modeBtn.dataset.nightLabel) ? modeBtn.dataset.nightLabel : "Night Mode";
         const storageKey = "bk_mode_" + kitSlug;
         function applyMode(mode, persist) {
             const isNight = mode === "night";
             root.classList.toggle("bk-mode-night", isNight);
             root.classList.toggle("bk-mode-day", !isNight);
             if (modeBtn) {
-                modeBtn.textContent = isNight ? "☀️ Day Mode" : "🌙 Night Mode";
+                modeBtn.textContent = isNight ? ("☀️ " + dayLbl) : ("🌙 " + nightLbl);
             }
             if (persist) {
                 try { localStorage.setItem(storageKey, isNight ? "night" : "day"); } catch (e) {}

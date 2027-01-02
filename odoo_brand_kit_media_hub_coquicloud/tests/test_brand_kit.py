@@ -341,3 +341,59 @@ class TestBrandKitMediaHub(HttpCase):
         p_resp = self.url_open('/brand-kit/qa-test-brand')
         self.assertEqual(p_resp.status_code, 200)
         self.assertNotIn('<main class="bk-container bk-main">', p_resp.text)
+
+    def test_09_zero_hardcode_labels_and_update_notifier(self):
+        # Editable micro-label fields + JSON override dictionary
+        self.kit.write({
+            'search_placeholder': 'Find brand files...',
+            'brand_book_button_label': 'Style Guide PDF',
+            'download_button_label': 'Grab File',
+            'footer_badge_text': 'Acme Brand Center',
+            'ui_labels_json': json.dumps({'submit_request': 'Send Brand Request', 'stat_assets': 'Files'}),
+        })
+        self.assertEqual(self.kit.ui_label('submit_request', 'Fallback'), 'Send Brand Request')
+        self.assertEqual(self.kit.ui_label('missing_key', 'Fallback'), 'Fallback')
+        resp = self.url_open('/brand-kit/qa-test-brand')
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('Find brand files...', resp.text)
+        self.assertIn('Style Guide PDF', resp.text)
+        self.assertIn('Grab File', resp.text)
+        self.assertIn('Acme Brand Center', resp.text)
+        self.assertIn('Send Brand Request', resp.text)
+
+        # Opt-in update checker: strictly False/no-op when disabled
+        ICP = self.env['ir.config_parameter'].sudo()
+        def set_icp(k, v):
+            if hasattr(ICP, 'set_str'):
+                ICP.set_str(k, v)
+            else:
+                ICP.set_param(k, v)
+
+        set_icp('coqui_hub.update_check_enabled', 'False')
+        hub = self.env['coqui.hub.brand_kit_media_hub']
+        self.assertFalse(hub.check_module_updates(force=False))
+
+        # Cached update state detection & dismiss workflow
+        set_icp('coqui_hub.odoo_brand_kit_media_hub_coquicloud.latest_version', '99.0.9.9.9')
+        set_icp('coqui_hub.odoo_brand_kit_media_hub_coquicloud.dismissed_version', '')
+        st = hub._compute_update_state('odoo_brand_kit_media_hub_coquicloud')
+        self.assertTrue(st['update_available'])
+        self.assertEqual(st['latest_available_version'], '99.0.9.9.9')
+
+        # Dismiss clears update_available without touching newer versions
+        wiz = hub.create({'tab': 'about', 'latest_available_version': '99.0.9.9.9'})
+        wiz.action_dismiss_update()
+        st2 = hub._compute_update_state('odoo_brand_kit_media_hub_coquicloud')
+        self.assertFalse(st2['update_available'])
+        set_icp('coqui_hub.odoo_brand_kit_media_hub_coquicloud.dismissed_version', '')
+
+        # /coqui-hub/api/update-status returns 401/302 for public and 200 JSON for authenticated user
+        anon = self.url_open('/coqui-hub/api/update-status', allow_redirects=False)
+        self.assertIn(anon.status_code, (302, 303, 401, 403))
+        self.authenticate('admin', 'admin')
+        auth_resp = self.url_open('/coqui-hub/api/update-status')
+        self.assertEqual(auth_resp.status_code, 200)
+        data = json.loads(auth_resp.text)
+        self.assertTrue(data['modules']['odoo_brand_kit_media_hub_coquicloud']['update_available'])
+        self.assertEqual(auth_resp.headers.get('X-Content-Type-Options'), 'nosniff')
+        self.assertIn('no-store', auth_resp.headers.get('Cache-Control', ''))
